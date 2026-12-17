@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en" data-color-mode="dark" data-dark-theme="dark">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark">
+  <title>ScriptMCP · Scripts</title>
+  <link rel="stylesheet" href="../vendor/primer.css"><link rel="stylesheet" href="../vendor/primer-dark.css"><link rel="stylesheet" href="styles.css">
+  <script type="module" src="dashboard.js"></script>
+</head>
+<body class="dashboard">
+  <a class="skip-link" href="#editor-region">Skip to code</a>
+  <header class="Header app-header">
+    <a class="Header-link brand" href="dashboard.html" aria-label="ScriptMCP home"><span class="brand-mark" aria-hidden="true">S_</span>ScriptMCP</a>
+    <span class="header-divider" aria-hidden="true">/</span><span class="header-section">Scripts</span>
+    <div class="header-actions"><span id="header-mcp" class="IssueLabel status-pill" role="status">MCP connecting</span><span id="header-engine" class="IssueLabel status-pill" role="status">Connecting…</span><a id="settings-link" class="btn" href="#connection" aria-haspopup="dialog" aria-controls="connection"><span class="octicon icon-gear mr-1" aria-hidden="true"></span>Settings</a><button id="new-script" class="btn btn-primary" type="button"><span class="octicon icon-plus mr-1" aria-hidden="true"></span>New script</button></div>
+  </header>
+  <main class="app-main">
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <details id="recovery-panel" class="workspace-settings recovery-panel" open hidden><summary>Recover unsaved drafts <span id="recovery-count" class="IssueLabel count">0</span></summary><div class="recovery-controls"><label for="recovery-select">Saved on this browser profile</label><select id="recovery-select" class="form-select" aria-label="Recovery draft"></select><button id="recover-draft" class="btn btn-sm" type="button">Recover draft</button><button id="discard-recovery" class="btn btn-sm" type="button">Discard copy</button><p class="fine-print">Recovery does not change saved scripts. Git history contains saved source only.</p></div></details>
+    <section id="engine-onboarding" class="onboarding" aria-labelledby="onboarding-heading" hidden><div><strong id="onboarding-heading">Allow your scripts to run</strong><p id="onboarding-message">Enable Allow User Scripts in Chrome’s extension settings.</p></div><div class="button-row"><button id="open-extension-settings" class="btn btn-sm" type="button">Open Chrome settings</button><button id="retry-engine" class="btn btn-sm" type="button">Retry engine</button></div></section>
+    <div id="library-issues" class="issue-bar" hidden>
+      <span role="alert" id="issue-summary"></span>
+      <button type="button" class="btn btn-sm" id="review-issues" aria-haspopup="dialog">Review issues</button>
+    </div>
+    <div class="workspace">
+      <aside class="library" aria-labelledby="library-heading">
+        <div class="library-toolbar"><h1 id="library-heading">Scripts <span id="script-count" class="IssueLabel count">0</span></h1><button id="refresh-library" class="btn btn-sm" type="button" aria-label="Refresh library" title="Refresh library"><span class="octicon icon-sync" aria-hidden="true"></span></button></div>
+        <label class="file-search"><span class="sr-only">Search scripts</span><span class="octicon icon-search" aria-hidden="true"></span><input id="script-search" class="form-control" type="search" placeholder="Find a script or site…" autocomplete="off"></label>
+        <div class="BtnGroup collection-buttons" aria-label="Script collection"><button id="show-library" class="btn btn-sm BtnGroup-item" type="button" aria-pressed="true" aria-selected="true">Library <span id="active-count">0</span></button><button id="show-trash" class="btn btn-sm BtnGroup-item" type="button" aria-pressed="false" aria-selected="false">Trash <span id="trash-count">0</span></button></div>
+        <p id="search-results" role="status" class="search-results" hidden></p>
+        <p id="list-empty" class="list-empty" hidden>Your scripts will appear here.</p>
+        <nav id="script-list" class="SideNav script-list" aria-label="Scripts"></nav>
+        <div class="library-footer"><button id="import-script" class="btn btn-sm btn-block" type="button"><span class="octicon icon-upload mr-1" aria-hidden="true"></span>Open a userscript file</button></div>
+      </aside>
+      <div id="library-resize" role="separator" aria-orientation="vertical" aria-label="Script list width" aria-controls="script-list" tabindex="0" title="Drag to resize · Arrow keys adjust · Double-click to reset"></div>
+      <section id="editor-region" class="editor-panel" aria-label="Script file" tabindex="-1">
+        <div id="editor-empty" class="empty-editor"><span class="octicon icon-file-code empty-icon" aria-hidden="true"></span><h2 id="editor-heading" tabindex="-1">Choose a script</h2><p>Open a file or create a userscript to get started.</p><button id="empty-new-script" class="btn btn-primary" type="button">Create your first script</button></div>
+        <div id="editor-content" data-mode="view" hidden>
+          <div class="file-heading"><span class="octicon icon-file-code" aria-hidden="true"></span><h2 id="selected-name" tabindex="-1">Untitled script</h2><label id="new-filename-field" class="filename-field" hidden>Filename<input id="new-filename" class="form-control input-sm" type="text" placeholder="my-script.js" autocomplete="off" spellcheck="false" aria-label="Script filename" required></label><span id="editor-mode" class="IssueLabel file-mode">Read-only</span><div class="form-checkbox m-0 script-enabled-control"><label><input id="script-enabled" type="checkbox"><span id="enabled-label">Enabled</span></label></div></div>
+          <div id="editor-conflict" class="conflict-banner" role="alert" hidden><strong>Reload the saved version before saving again.</strong><span>Your edits are still here.</span><button id="conflict-reload" class="btn btn-sm" type="button">Reload latest</button></div>
+          <div id="trash-banner" class="trash-banner" hidden>This script is in Trash. Restore it to edit or run it.</div>
+          <div class="file-toolbar">
+            <div class="BtnGroup editor-tabs" aria-label="File content"><button id="source-tab" class="btn btn-sm BtnGroup-item" type="button" aria-pressed="true" aria-selected="true">Source</button><button id="values-tab" class="btn btn-sm BtnGroup-item" type="button" aria-pressed="false" aria-selected="false">Stored values</button></div><span id="dirty-state" class="draft-state">Saved</span><span id="recovery-state" class="recovery-state" role="status"></span>
+            <div class="file-toolbar-actions"><button id="editor-find" class="btn btn-sm" type="button" aria-label="Find in file" title="Find · Ctrl+F"><span class="octicon icon-search" aria-hidden="true"></span></button><button id="editor-wrap" class="btn btn-sm" type="button" aria-pressed="false" title="Wrap long lines">Wrap</button><button id="format-values" class="btn btn-sm" type="button" hidden>Format JSON</button><button id="edit-code" class="btn btn-sm" type="button" title="Edit this file"><span class="octicon icon-pencil mr-1" aria-hidden="true"></span>Edit</button><button id="cancel-edit" class="btn btn-sm" type="button" hidden>Cancel</button><button id="save-editor" class="btn btn-sm btn-primary" type="button" hidden>Save changes</button>
+              <details id="file-actions" class="details-reset details-overlay file-actions"><summary id="file-actions-toggle" class="btn btn-sm" aria-label="More file actions" title="More file actions"><span class="octicon icon-chevron-down" aria-hidden="true"></span></summary><div class="SelectMenu"><div class="SelectMenu-modal"><div class="SelectMenu-list SelectMenu-list--borderless"><button id="open-in-vscode" class="SelectMenu-item" type="button"><span class="octicon icon-file-code SelectMenu-icon" aria-hidden="true"></span><span class="external-editor-copy">Open in VS Code<small id="external-editor-note" hidden>Opens the saved file; drafts stay here.</small></span></button><button id="rename-file" class="SelectMenu-item" type="button"><span class="octicon icon-pencil SelectMenu-icon" aria-hidden="true"></span>Rename file</button><button id="show-history" class="SelectMenu-item" type="button">Source history</button><button id="download-draft" class="SelectMenu-item" type="button"><span class="octicon icon-download SelectMenu-icon" aria-hidden="true"></span><span id="download-draft-label">Download source</span></button><button id="reload-script" class="SelectMenu-item" type="button"><span class="octicon icon-sync SelectMenu-icon" aria-hidden="true"></span>Reload saved copy</button><button id="restore-script" class="SelectMenu-item" type="button" hidden>Restore script</button><button id="delete-script" class="SelectMenu-item color-fg-danger" type="button"><span class="octicon icon-trash SelectMenu-icon" aria-hidden="true"></span>Move to Trash</button><button id="purge-script" class="SelectMenu-item color-fg-danger" type="button" hidden>Delete permanently</button></div></div></div></details>
+            </div>
+          </div>
+          <div id="source-panel" class="code-panel"><div id="source-editor" class="code-editor" role="group" aria-label="Userscript source" aria-describedby="editor-help editor-shortcuts"></div></div>
+          <div id="values-panel" class="code-panel" hidden><div id="values-editor" class="code-editor" role="group" aria-label="Stored values JSON" aria-describedby="editor-help editor-shortcuts"></div></div>
+          <div class="editor-bottom"><span id="editor-help">Read-only · Select Edit to make changes</span><div class="editor-position"><span id="editor-cursor">Ln 1, Col 1</span><span id="editor-language">JavaScript</span><span id="revision-label"></span></div></div>
+          <p id="editor-shortcuts" class="editor-shortcuts" hidden>Tab indents · Esc, then Tab leaves the editor · Ctrl+F finds · Ctrl+S saves</p>
+          <details id="script-details" class="script-details"><summary>Script details</summary><div class="script-metadata"><p><strong id="selected-script-name"></strong><span id="editor-kind" class="IssueLabel">Userscript</span></p><p id="selected-description"></p><dl><div><dt>File</dt><dd id="detail-file"></dd></div><div id="detail-dependencies-row" hidden><dt>Local files</dt><dd><ul id="detail-dependencies" class="local-dependencies"></ul><p class="fine-print">Paths are relative to the scripts folder. Shared-file changes apply after page reload.</p></dd></div><div><dt>Namespace</dt><dd id="detail-namespace"></dd></div><div><dt>Version</dt><dd id="detail-version"></dd></div><div><dt>Last saved</dt><dd id="detail-updated"></dd></div><div><dt>Script ID</dt><dd id="detail-id"></dd></div><div><dt>Source SHA-256</dt><dd id="detail-hash"></dd></div></dl></div></details>
+        </div>
+      </section>
+    </div>
+    <dialog id="connection" aria-labelledby="settings-title" class="settings-dialog">
+      <div class="settings-titlebar">
+        <h2 id="settings-title"><span class="octicon icon-gear" aria-hidden="true"></span>Settings</h2>
+        <button id="settings-close" class="btn btn-sm" type="button" autofocus>Done</button>
+      </div>
+      <div class="settings-content">
+        <div id="settings-notice" class="notice" role="status" hidden></div>
+        <section id="problem-section" class="settings-group" aria-labelledby="problem-title" hidden>
+          <h3 id="problem-title" tabindex="-1">Library issues</h3>
+          <div id="host-error" role="alert" hidden></div>
+        </section>
+        <section class="settings-group" aria-labelledby="connection-heading">
+          <div class="setting-line"><h3 id="connection-heading">MCP access</h3><span id="connection-status" class="IssueLabel status-pill">Connecting</span></div>
+          <div class="setting-line">
+            <div><strong>Allow MCP clients on this computer</strong>
+              <p class="fine-print" id="access-help">Applies to every connected browser profile and persists across restarts. Scripts and folder updates continue when access is off.</p></div>
+            <button id="mcp-toggle" class="btn btn-sm switch-button" type="button" role="switch" aria-label="MCP access" aria-describedby="access-help" aria-checked="false" disabled><span id="mcp-state">Checking…</span></button>
+          </div>
+        </section>
+        <section class="settings-group" aria-labelledby="folder-heading">
+          <h3 id="folder-heading">Script folder</h3>
+          <code id="scripts-directory" class="folder-path">Waiting for the local host…</code>
+          <p class="fine-print">The host watches this folder. Reload matching pages to run updated scripts.</p>
+        </section>
+        <section class="settings-group" aria-labelledby="backup-heading">
+          <h3 id="backup-heading">Backup &amp; restore</h3>
+          <p class="fine-print">Export saved scripts and stored values. Unsaved drafts stay here. Review a backup before choosing what to restore.</p>
+          <div class="button-row"><button id="export-backup" class="btn btn-sm" type="button"><span class="octicon icon-download mr-1" aria-hidden="true"></span>Export backup</button><button id="import-backup" class="btn btn-sm" type="button"><span class="octicon icon-upload mr-1" aria-hidden="true"></span>Import backup</button></div>
+        </section>
+        <details id="activity" class="activity-panel"><summary>Recent activity</summary><div class="activity-toolbar"><p>Engine and script messages</p><button id="refresh-logs" class="btn btn-sm" type="button">Refresh activity</button></div><p id="diagnostics-persistence" class="fine-print" role="status"></p><ol id="activity-list" class="activity-list"></ol><p id="activity-empty" class="color-fg-muted">No activity to show.</p><h3 class="diagnostic-heading">Recent initialization</h3><p class="fine-print">Completion confirms the initial script body returned. Later callbacks can still fail. Page observations are reported separately.</p><ol id="execution-list" class="activity-list"></ol><p id="execution-empty" class="color-fg-muted">No initialization reports yet. Reload a matching page.</p></details><footer class="app-footer">ScriptMCP <span id="app-version"></span> · Files in your profile</footer>
+      </div>
+    </dialog>
+    <dialog id="backup-review" class="settings-dialog" aria-labelledby="backup-title">
+      <div class="settings-titlebar"><h2 id="backup-title">Review backup</h2><button class="btn btn-sm" id="backup-cancel" type="button">Cancel</button></div>
+      <div class="settings-content">
+        <p id="backup-summary"></p>
+        <p class="fine-print">Choose entries to recover. Restoring a changed script replaces its saved source, stored values and enabled state. Review code before enabling it.</p>
+        <div id="backup-error" role="alert" class="notice notice-error" hidden></div>
+        <div id="backup-entries"></div>
+      </div>
+      <div class="settings-titlebar backup-footer"><span id="backup-selected" role="status"></span><button id="backup-apply" type="button" class="btn btn-primary" disabled>Restore selected</button></div>
+    </dialog>
+  </main>
+  <dialog id="history-dialog" class="history-dialog" aria-labelledby="history-title"><div class="history-heading"><h2 id="history-title">Source history</h2><button id="history-close" class="btn btn-sm" type="button">Close</button></div><p id="history-status" class="fine-print" role="status"></p><div class="history-layout"><nav id="history-list" class="SideNav history-list" aria-label="Saved Git versions"></nav><div class="history-preview"><p class="fine-print">Changes from the selected version to the current saved source</p><pre id="history-diff" class="history-diff" tabindex="0" aria-label="Source differences"></pre><details><summary>Selected version source</summary><pre id="history-source" class="history-source" tabindex="0"></pre></details></div></div><div class="history-footer"><span class="fine-print">Restore saves the entry source using current shared files; stored values are kept.</span><button id="history-restore" class="btn btn-sm btn-primary" type="button" disabled>Restore this version</button></div></dialog>
+  <dialog id="rename-dialog" class="rename-dialog" aria-labelledby="rename-title"><form id="rename-form"><div class="history-heading"><h2 id="rename-title">Rename file</h2></div><p class="fine-print">Rename the saved file. Unsaved source and stored values stay in this editor.</p><label class="rename-label" for="rename-filename">Filename</label><input id="rename-filename" class="form-control" type="text" autocomplete="off" spellcheck="false" required aria-describedby="rename-help rename-error"><p id="rename-help" class="fine-print">Use any filename ending in .js.</p><p id="rename-error" class="notice notice-error" role="alert" hidden></p><div class="history-footer"><button id="rename-cancel" class="btn btn-sm" type="button">Cancel</button><button id="rename-submit" class="btn btn-sm btn-primary" type="submit">Rename file</button></div></form></dialog>
+  <input id="script-file-input" type="file" accept=".user.js,.js,text/javascript,application/javascript" hidden><input id="backup-file-input" type="file" accept=".json,application/json" hidden>
+</body>
+</html>

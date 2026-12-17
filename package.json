@@ -1,0 +1,72 @@
+{
+  "name": "scriptmcp",
+  "version": "0.10.3",
+  "private": true,
+  "type": "module",
+  "description": "Standalone Chrome and Firefox userscript manager and local MCP bridge",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "stage:chrome": "node scripts/stage-chrome.mjs",
+    "release": "npm run build && npm run stage:chrome",
+    "save:amo-key": "powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File scripts/save-amo-credentials.ps1",
+    "sign:firefox": "npm run build && powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/sign-firefox.ps1",
+    "sync:instructions": "node scripts/sync-instructions.mjs",
+    "install:host": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/install-host.ps1",
+    "host": "node server/daemon.mjs",
+    "start": "node server/index.mjs",
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs",
+    "test:browser": "node tests/browser.mjs",
+    "test:badge-browser": "node tests/badge-browser.mjs",
+    "test:host-browser": "node tests/host-browser.mjs",
+    "test:editor-browser": "node tests/editor-browser.mjs",
+    "test:primer-browser": "node tests/primer-density-browser.mjs",
+    "test:services-browser": "node tests/services-browser.mjs",
+    "test:history-browser": "node tests/history-browser.mjs",
+    "test:diagnostics-browser": "node tests/diagnostics-browser.mjs",
+    "test:compat-browser": "node tests/compat-browser.mjs",
+    "test:worlds-browser": "node tests/worlds-browser.mjs",
+    "test:filename-browser": "node tests/filename-browser.mjs",
+    "test:folder-browser": "node tests/folder-browser.mjs",
+    "test:firefox-browser": "node tests/firefox-browser.mjs",
+    "test:parity-browser": "node tests/parity-browser.mjs",
+    "test:evaluate-browser": "node tests/evaluate-browser.mjs",
+    "test:agent-browser": "node tests/agent-browser.mjs",
+    "test:agent-deep": "node tests/agent-deep.mjs",
+    "test:agent-ux": "node tests/agent-ux.mjs",
+    "test:interaction-browser": "node tests/interaction-browser.mjs",
+    "test:dashboard-browser": "node tests/dashboard-browser.mjs"
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "6.20.4",
+    "@codemirror/commands": "6.11.1",
+    "@codemirror/lang-javascript": "6.2.5",
+    "@codemirror/lang-json": "6.0.2",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/lint": "6.9.7",
+    "@codemirror/search": "6.7.2",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.43.15",
+    "@lezer/highlight": "1.2.5",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@primer/css": "22.3.3",
+    "@primer/octicons": "19.42.0",
+    "@primer/primitives": "11.10.0",
+    "acorn": "8.15.0",
+    "codemirror": "6.0.2",
+    "esbuild": "0.28.2",
+    "ws": "8.23.3",
+    "zod": "4.6.7"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/Nucs/ScriptMCP",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Nucs/ScriptMCP.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Nucs/ScriptMCP/issues"
+  }
+}

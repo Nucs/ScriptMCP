@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en" data-color-mode="dark" data-dark-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark"><title>ScriptMCP</title><link rel="stylesheet" href="../vendor/primer.css"><link rel="stylesheet" href="../vendor/primer-dark.css"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="popup-services.css"><script type="module" src="popup.js"></script></head>
+<body class="popup">
+  <header class="popup-header"><span class="brand-mark" aria-hidden="true">S_</span><h1>ScriptMCP</h1><span id="popup-version" class="color-fg-muted"></span></header>
+  <main><div id="popup-error" class="notice notice-error" role="alert" hidden></div>
+    <div class="popup-status"><span><span id="popup-count" class="IssueLabel count">—</span> <span id="popup-count-label">scripts</span></span><span id="popup-engine" class="color-fg-muted" role="status">Checking…</span></div>
+    <button id="popup-open-dashboard" class="btn btn-primary btn-block" type="button"><span class="octicon icon-file-code mr-1" aria-hidden="true"></span>Open library</button>
+    <section class="popup-site" aria-labelledby="popup-site-heading"><h2 id="popup-site-heading">This tab</h2><p id="popup-site-claim" class="popup-claim" role="status" hidden></p><p id="popup-site-empty" class="color-fg-muted">Checking matching scripts…</p><div id="popup-site-scripts" class="popup-site-scripts"></div></section>
+    <div class="popup-mcp"><span>MCP access</span><button id="popup-mcp-toggle" class="btn btn-sm" type="button" role="switch" aria-checked="false" aria-label="MCP access" disabled><span id="popup-mcp-state">Checking…</span></button></div>
+    <div class="popup-connection"><span id="popup-dot" class="status-dot" aria-hidden="true"></span><span id="popup-bridge">Checking host…</span></div>
+    <button id="popup-open-connection" class="btn btn-sm btn-block" type="button"><span class="octicon icon-gear mr-1" aria-hidden="true"></span>Host &amp; script folder</button>
+    <button id="popup-open-settings" class="btn btn-sm btn-block" type="button" hidden>Enable user scripts in Chrome</button>
+    <p class="popup-footnote">MCP Off keeps scripts and folder updates running.</p>
+  </main>
+</body>
+</html>

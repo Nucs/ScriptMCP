@@ -1,0 +1,60 @@
+name: Bug report
+description: Report a reproducible issue in a browser, the host or an MCP client.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For vulnerabilities, use [private reporting](https://github.com/Nucs/ScriptMCP/security/advisories/new).
+        Remove private URLs, account details, tokens and real scripts from all examples.
+  - type: input
+    id: version
+    attributes:
+      label: ScriptMCP version or commit
+      description: Include both versions if your host and extension differ.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected component
+      multiple: true
+      options:
+        - Chrome
+        - Firefox
+        - Dashboard or popup
+        - Local host or file watcher
+        - MCP tools or client connection
+        - Build or installation
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system, browser, Node.js and client versions
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Use a safe URL or a small local fixture. Include the relevant grants and permissions.
+      placeholder: |
+        1. Open the example page in a fresh profile.
+        2. Enable the example script.
+        3. Reload the tab.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Add a redacted error message or screenshot if useful.
+    validations:
+      required: true

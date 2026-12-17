@@ -1,0 +1,16 @@
+/* Keep active-tab controls readable without clipping user-provided names or commands. */
+.popup-site { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--borderColor-muted); }
+.popup-site h2 { margin: 0 0 8px; font-size: 12px; font-weight: 600; }
+#popup-site-empty { margin: 0; font-size: 12px; line-height: 18px; }
+.popup-site-scripts { max-height: 280px; overflow: auto; }
+.popup-site-script { padding: 10px 0; border-top: 1px solid var(--borderColor-muted); }
+.popup-site-script:first-child { border-top: 0; padding-top: 0; }
+.popup-site-label { display: flex; align-items: flex-start; gap: 6px; margin: 0; font-size: 13px; line-height: 20px; }
+.popup-site-label input { flex: 0 0 auto; margin: 3px 0 0; }
+.popup-site-name { flex: 1; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.popup-execution { margin: 2px 0 6px 19px; color: var(--fgColor-muted); font-size: 11px; line-height: 17px; overflow-wrap: anywhere; }
+.popup-execution.is-failed { color: var(--fgColor-danger); }
+.popup-execution.is-stale { color: var(--fgColor-attention); font-weight: 600; }
+.popup-menu-command { display: block; width: calc(100% - 19px); height: auto; min-height: 28px; margin: 6px 0 0 19px; white-space: normal; overflow-wrap: anywhere; text-align: left; }
+/* 0.10.0: a session's claim on this tab (scriptmcp_claim); one compact attention-coloured line under the heading. */
+.popup-claim { margin: 2px 0 6px; color: var(--fgColor-attention); font-size: 11px; line-height: 17px; overflow-wrap: anywhere; }

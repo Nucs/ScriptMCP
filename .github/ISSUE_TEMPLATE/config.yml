@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/Nucs/ScriptMCP/security/advisories/new
+    about: Send sensitive details privately to the maintainers.
+  - name: Setup and troubleshooting
+    url: https://github.com/Nucs/ScriptMCP/blob/main/docs/setup.md
+    about: Check host installation, client registration and browser permissions.

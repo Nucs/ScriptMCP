@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>ScriptMCP • Issue triage</title>
+<style>
+*{box-sizing:border-box}
+body{background:#10151e;color:#e8ecf4;font:16px/1.4 "Segoe UI",sans-serif;margin:0}
+main{margin:24px auto;width:min(1060px,95%)}header,form,.bar{display:flex;align-items:center;gap:12px}
+header{justify-content:space-between}h1{font-size:24px;margin:0}h2{font:600 17px "Segoe UI";margin:0 0 12px}
+#browser{color:#83e6c0;font-weight:600}small{color:#abc0da}form{margin:18px 0}input,button,.issue{background:#263449;color:inherit;font:inherit;border:1px solid #435773;border-radius:7px;padding:10px 15px}
+button{cursor:pointer}button:hover{background:#334869}input:focus-visible,button:focus-visible{outline:3px solid #72b9ff}
+#title{flex:1}#add{background:#21724f}#help{position:relative}#hint{position:absolute;top:48px;right:0;background:#fff;color:#111;padding:8px 12px;display:none;width:220px;z-index:2}
+#help:hover #hint{display:block}
+#board{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px}
+section{padding:16px;background:#192230;border:1px solid #304057;border-radius:12px;min-height:185px}
+.issue{margin-top:10px;cursor:grab;border-left:4px solid #90aaf5}#done .issue{border-color:#76dbaf}
+#queue{height:142px;overflow:auto;overscroll-behavior:contain;background:#111a27;border-radius:6px;padding:5px}
+#queue div{padding:7px 10px;border-bottom:1px solid #263449}
+#viewer{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#viewer section{min-height:210px}#deck,#map{height:120px;touch-action:none;user-select:none;display:grid;place-items:center;overflow:hidden;border-radius:8px}
+#deck{font-size:19px;background:#243b5d;color:#bdddfd}
+#map{background:#1c3439;position:relative}#drawing{width:190px;height:88px}
+#pin{font-size:14px;padding:5px 12px;margin-left:auto}#pin[aria-pressed=true]{background:#356c52}
+#bar{margin-top:16px;display:flex;gap:10px;font:13px "Segoe UI"}#bar>*{padding:6px 10px}#bar input{width:118px}
+.block{position:relative}#cover{position:absolute;inset:0;background:#503641;display:grid;place-items:center;border-radius:6px}
+#help,#bar{font-size:14px}#notes{color:#93dbba;margin-top:12px}
+</style>
+<main>
+<header><h1>Northwind &nbsp; / &nbsp; Issue triage</h1><span id="browser"></span></header>
+<form><input id="title" placeholder="Issue title" aria-label="Issue title"><button id="add">Add issue</button>
+<button type="button" id="filter" aria-pressed="false">Only mine</button>
+<button type="button" id="help">Shortcuts<span id="hint">Press Enter to add an issue</span></button></form>
+<div id="board">
+<section id="todo"><h2>Open</h2><div id="ticket" class="issue" draggable="true">#156 · Restore keyboard focus</div><div class="issue" id="other">#151 · Add labels</div></section>
+<section id="done"><h2>Resolved</h2><small id="drop">Drag an issue here</small></section>
+<section><h2>Recent changes</h2><div id="queue"></div></section>
+</div>
+<div id="viewer">
+<section><div class="bar"><h2>Release notes</h2><button id="pin" aria-pressed="false">Pin release</button></div>
+<div id="deck">1 / 3 &nbsp; Release overview</div><small>Swipe left for the next release note</small></section>
+<section><div class="bar"><h2>Dependency graph</h2><output id="zoom">100%</output></div>
+<div id="map"><svg id="drawing" viewBox="0 0 190 88"><path d="M35 44 94 19 155 44 94 70Z" fill="none" stroke="#76bfbc" stroke-width="3"/><g fill="#aff2cf"><circle cx="35" cy="44" r="9"/><circle cx="94" cy="19" r="9"/><circle cx="155" cy="44" r="9"/><circle cx="94" cy="70" r="9"/></g></svg></div><small>Pinch to zoom · Hold for details</small></section>
+</div>
+<div id="bar"><input id="disabled" placeholder="Disabled" disabled><input id="blocked" placeholder="Rejected">
+<input id="limit" maxlength="3" placeholder="3 characters"><div class="block"><button id="covered">Delete issue</button><span id="cover">Locked</span></div>
+<button id="noop">No change</button><button id="hidden" hidden>Hidden</button><input id="redirect" placeholder="Redirect"></div>
+<div id="notes" aria-live="polite">Ready</div>
+</main>
+<script>
+const by=id=>document.getElementById(id);
+by('browser').textContent=navigator.userAgent.includes('Firefox')?'Firefox':'Chrome';
+for(let i=1;i<=25;i++){const item=document.createElement('div');item.textContent='Change '+i+' · Update #'+(190-i);by('queue').append(item)}
+document.querySelector('form').onsubmit=e=>{
+ e.preventDefault();if(!by('title').value)return;
+ const card=document.createElement('div');card.className='issue';card.id='created';card.textContent=by('title').value;
+ by('todo').append(card);by('title').value='';by('notes').textContent='Added issue';
+};
+by('filter').onclick=()=>{by('other').hidden=!by('other').hidden;by('filter').setAttribute('aria-pressed',by('other').hidden)};
+by('ticket').ondragstart=e=>{e.dataTransfer.setData('text/plain','156');e.dataTransfer.effectAllowed='move'};
+by('done').ondragover=e=>e.preventDefault();
+by('done').ondrop=e=>{e.preventDefault();if(e.dataTransfer.getData('text/plain')==='156'){
+ by('done').append(by('ticket'));by('drop').textContent='1 issue resolved';by('notes').textContent='Resolved #156'}};
+by('pin').onclick=()=>{by('pin').setAttribute('aria-pressed','true');by('pin').textContent='Pinned'};
+let start;
+by('deck').onpointerdown=e=>{if(e.pointerType==='touch')start=e.clientX};
+by('deck').onpointerup=e=>{if(e.pointerType==='touch' && start-e.clientX>80)by('deck').textContent='2 / 3 · New integrations'};
+const contacts=new Map(), map=by('map');
+// Handle native touch gestures on the diagram.
+map.addEventListener('touchstart', e=>e.preventDefault(), {passive:false});
+map.addEventListener('touchmove', e=>e.preventDefault(), {passive:false});
+let base, timer;
+function distance(){const [a,b]=[...contacts.values()];return Math.abs(a-b)}
+function zoomGraph(scale){
+ by('drawing').style.transform='scale('+scale+')';
+ by('zoom').value=Math.round(100*scale)+'%';
+ map.dataset.enlarged=String(scale>1.45);
+}
+map.oncontextmenu=e=>e.preventDefault();
+map.onpointerdown=e=>{
+ if(e.pointerType!=='touch')return;
+ contacts.set(e.pointerId,e.clientX);
+ if(contacts.size===2){clearTimeout(timer);base=distance()}
+ else timer=setTimeout(()=>{by('notes').textContent='Graph details · 4 services, 4 connections'},520);
+};
+map.onpointermove=e=>{
+ if(!contacts.has(e.pointerId))return;
+ contacts.set(e.pointerId,e.clientX);
+ if(contacts.size===2 && base)zoomGraph(distance()/base);
+};
+map.onpointercancel=map.onpointerup=e=>{clearTimeout(timer);contacts.delete(e.pointerId)};
+by('blocked').onbeforeinput=e=>e.preventDefault();
+by('redirect').onfocus=()=>by('title').focus();
+by('covered').onclick=()=>{by('ticket').remove()};
+</script></html>

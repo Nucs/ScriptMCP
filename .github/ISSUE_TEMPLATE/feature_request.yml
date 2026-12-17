@@ -1,0 +1,23 @@
+name: Feature request
+description: Propose a workflow, API or usability improvement.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+      description: Describe a concrete task, the browser or client and the current obstacle.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would a successful result look like?
+      description: Include a small example and how you would test it.
+    validations:
+      required: true
+  - type: textarea
+    id: considerations
+    attributes:
+      label: Alternatives, permissions and privacy
+      description: Mention workarounds, new data access or compatibility concerns.
