@@ -44,6 +44,6 @@ The default interaction suite runs headless. Full desktop tests send real keyboa
 2. Add a regression test or a safe example. Use test domains or a local fixture and avoid accounts or network services.
 3. Run the relevant checks. Include commands, results, browser versions and sanitized screenshots for UI changes.
 4. Call out any changes to permissions, data handling, compatibility or migrations. Update the matching guide.
-5. Leave generated packages, credentials and deployment directories out of Git. Keep dependencies pinned and commit lockfile changes. Primer pins must also match `scripts/primer-build.mjs`.
+5. Leave generated packages, credentials and deployment directories out of Git. Keep dependencies pinned and commit lockfile changes. The build checks Primer versions against the lockfile and the installed MIT packages.
 
 The host installer, Chrome staging and Firefox signing scripts have effects outside the build directory. Ordinary contributions need none of them. See [Release procedure](RELEASE.md).
