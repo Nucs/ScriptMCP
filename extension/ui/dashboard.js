@@ -456,7 +456,8 @@ function bindLibraryWidth() {
   const key = 'scriptmcp-list-width', min = 244;
   let preferred = Number(localStorage.getItem(key)) || 396;
   function resize(width) {
-    const max = Math.max(min, Math.min(680, area.clientWidth - 492));
+    // The library starts hidden on the Scripts page. Keep the saved width for the first visible frame.
+    const max = area.clientWidth ? Math.max(min, Math.min(680, area.clientWidth - 492)) : 680;
     const size = Math.max(min, Math.min(max, Math.round(width ?? preferred)));
     if (width !== undefined) preferred = size;
     handle.setAttribute('aria-valuemin', min);

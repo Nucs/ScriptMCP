@@ -66,6 +66,10 @@ async function verify(b, other) {
   await b.setViewport(tab,1280,720);
   // These checks exercise the keyboard-resizable file list in Split view.
   await wait("document.body.dataset.view === 'scripts'",'default library');
+  await idle();
+  const pendingWidth = await read('Number(document.querySelector("#library-resize").getAttribute("aria-valuenow"))');
+  const savedWidth = await read('Number(localStorage.getItem("scriptmcp-list-width")) || 396');
+  check('hiddenSplitPreservesWidth',pendingWidth===savedWidth,[pendingWidth,savedWidth]);
   await click('#split-view');
   await wait("document.body.dataset.view === 'split'",'split editor');
   await b.reload(tab); await wait('document.querySelectorAll("[data-script-id]").length >= 4','library'); await idle();
