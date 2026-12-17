@@ -9,11 +9,12 @@
 
 [Quick start](#quick-start) · [Example script](examples/workspace) · [MCP tools](docs/tools.md) · [Permissions](PRIVACY.md) · [Contributing](CONTRIBUTING.md)
 
-![ScriptMCP library showing nine example scripts and the Article Focus source editor in Chrome](docs/dashboard.png)
+![ScriptMCP dashboard with nine example scripts in Chrome](docs/dashboard.png)
 
 ## What you can do
 
 - **Work in plain JavaScript.** Keep scripts in folders, share modules, import CSS and use local resources. The host watches for changes.
+- **Manage scripts from the [dashboard](docs/dashboard.md).** Search by name or URL, check reported runs, apply bulk changes and review backups. Use Ctrl+K to jump to a script or setting.
 - **Review before changing a page.** Find scripts by site, inspect their grants, edit source or stored values, and restore earlier versions from local Git history.
 - **Check what happened.** Inspect the active document, review execution records and verify a click or text change against the resulting page state.
 - **Share the library across profiles.** Chrome and Firefox connect to the same host. Tab claims let multiple MCP sessions work without silently taking over each other's tabs.
@@ -79,6 +80,7 @@ npm run test:browser
 
 | Guide | Contents |
 | --- | --- |
+| [Dashboard and settings](docs/dashboard.md) | Editing, activity, recovery and native input |
 | [Userscripts](docs/userscripts.md) | Metadata, grants, local imports and history |
 | [MCP tool guide](docs/tools.md) | Common workflows and revision checks |
 | [Browser API](API.md) | Parameters, results, input verification and errors |

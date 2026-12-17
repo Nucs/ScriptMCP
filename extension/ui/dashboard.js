@@ -4,6 +4,8 @@
  * preserve both buffers; only an explicit reload discards them.
  */
 import { createEditor } from '../vendor/code-editor.js';
+import { createWorkspace } from './workspace.js';
+import { renderComparison } from './comparison.js';
 import { DraftRecovery } from './drafts.js';
 import { reviewBackup, backupSelection } from './backup-review.js';
 import { urlMatches } from '../lib/metadata.js';
@@ -45,6 +47,16 @@ const state = {
   libraryKey: null,
 };
 const editors = {};
+const workspace = createWorkspace({
+  state, editors, manage, runTask, selectScript, refreshOverview, refreshRecovery, toggleMcp,
+  dirty, editCode, openHistory, openSettingsPanel, announce, toggleRow, installDraft, renderLibrary,
+  exportBackup, importBackup, download,
+  startDraft(name,site) {
+    const source = NEW_SOURCE.replace('New userscript', () => name).replace('https://example.com/*', () => site);
+    newDraft(source,name,name+'.js',false);
+  },
+  copyDraft(name,source) { newDraft(source,name,name+'.js',false); },
+});
 let overviewRequest = 0;
 let recoveryStore, recoveryTimer;
 
@@ -88,6 +100,7 @@ async function refreshRecovery() {
   if (state.recoveryEntries.some(entry => entry.key === previous)) select.value = previous;
   ui('recovery-panel').hidden = !state.recoveryEntries.length;
   ui('recovery-count').textContent = String(state.recoveryEntries.length);
+  workspace.refresh();
 }
 
 /** Recover an unsaved source/value pair and preserve its original optimistic-concurrency bases. @returns {Promise<void>} Recovered draft, never an implicit save. */
@@ -115,7 +128,7 @@ async function recoverDraft() {
     state.pane = saved && entry.pane === 'values' ? 'values' : 'source';
     state.conflict = Boolean(saved && (saved.revision !== entry.sourceRevision || saved.valuesRevision !== entry.valuesRevision));
   } finally { state.installing = false; }
-  renderControls(); activeEditor().requestMeasure();
+  workspace.editor(); renderControls(); activeEditor().requestMeasure();
   await persistDraft();
   if (recoveryStore.key(draft.recoveryId) !== entry.key) await recoveryStore.discard(entry);
   await refreshRecovery();
@@ -159,14 +172,15 @@ async function selectHistory(commit) {
   session.selected = version; session.currentRevision = comparison.currentRevision;
   ui('history-source').textContent = version.source;
   ui('history-diff').replaceChildren(...(comparison.diff || 'No source differences from the current saved version.').split('\n').map(line => element('div', 'diff-line' + (line.startsWith('+') ? ' diff-added' : line.startsWith('-') ? ' diff-removed' : line.startsWith('@@') ? ' diff-hunk' : ''), line || ' ')));
-  ui('history-restore').disabled = Boolean(state.draft?.meta.deletedAt) || version.sourceHash === comparison.currentSourceHash;
+  ui('history-restore').disabled = dirty().source || Boolean(state.draft?.meta.deletedAt) || version.sourceHash === comparison.currentSourceHash;
+  if (dirty().source) ui('history-status').textContent = 'Save or discard your source draft before restoring a version.';
   for (const button of ui('history-list').children) button.setAttribute('aria-current', String(button.dataset.commit === commit));
 }
 
 /** Restore source through a normal revision-checked save; history is never reset and stored values stay untouched. @returns {Promise<void>} New saved revision. */
 async function restoreHistory() {
   const history = state.history, draft = state.draft;
-  if (!history?.selected || !draft || draft.id !== history.id) return;
+  if (!history?.selected || !draft || draft.id !== history.id || dirty().source) return;
   if (!window.confirm(`Restore entry source from ${history.selected.commit.slice(0, 8)}? This creates a new saved version using current shared files. Stored values are kept.${dirty().source ? ' Your unsaved source draft will be discarded.' : ''}`)) return;
   const result = await manage('history.restore', { id: draft.id, commit: history.selected.commit, expectedRevision: history.currentRevision });
   draft.meta = { ...draft.meta, ...result.script }; draft.sourceBase = result.script.source; draft.sourceDisplayBase = displaySource(result.script.source); draft.sourceNewline = result.script.source.includes('\r\n') ? '\r\n' : '\n';
@@ -203,7 +217,7 @@ function cancelEdit() {
   if (!draft || !draft.editing[pane]) return;
   const unsaved = dirty()[pane];
   if (unsaved && !window.confirm(`Discard your unsaved ${pane === 'source' ? 'source' : 'stored-value'} changes? The other editor draft will be kept.`)) return;
-  if (!draft.id) { installDraft(null); announce('New script discarded.'); setTimeout(() => ui('new-script').focus(), 0); return; }
+  if (!draft.id) { installDraft(null); workspace.home(); announce('New script discarded.'); setTimeout(() => ui('new-script').focus(), 0); return; }
   draft.editing[pane] = false;
   editors[pane].setValue(pane === 'source' ? draft.sourceDisplayBase : draft.valuesBase);
   announce(unsaved ? `${pane === 'source' ? 'Source' : 'Stored value'} changes discarded.` : `Showing saved ${pane === 'source' ? 'source' : 'stored values'}.`);
@@ -432,6 +446,7 @@ async function refreshOverview() {
   }
   renderStatus(status);
   renderLibrary();
+  workspace.refresh();
   renderControls();
 }
 
@@ -569,6 +584,7 @@ function renderLibrary() {
 
 /** Render editor chrome without replacing either document or its undo history. @returns {void} */
 function renderControls() {
+  workspace.controls();
   for (const id of ['new-script', 'empty-new-script', 'refresh-library', 'show-library', 'show-trash', 'import-script', 'import-backup', 'export-backup', 'retry-engine', 'refresh-logs']) {
     ui(id).disabled = state.busy;
   }
@@ -709,18 +725,20 @@ function installDraft(script) {
 
 /** Load one saved script with explicit dirty-buffer protection. @param {string} id Script identity. @param {boolean} force Skip the already-selected short circuit, not the discard question. @returns {Promise<void>} Loaded editor. @throws {Error} If reading fails. */
 async function selectScript(id, force = false) {
-  if (!force && id === state.draft?.id) return;
-  if (!canDiscard()) return;
+  if (!force && id === state.draft?.id) return true;
+  if (!canDiscard()) return false;
   const result = await manage('scripts.get', { id });
   installDraft(result.script);
   ui('selected-name').focus({ preventScroll: true });
+  return true;
 }
 
 /** Start an unsaved new script. @param {string} source Initial source. @param {string} name Draft title. @param {string} filename Exact requested filename. @returns {void} */
-function newDraft(source = NEW_SOURCE, name = 'New userscript', filename = 'new-script.js') {
+function newDraft(source = NEW_SOURCE, name = 'New userscript', filename = 'new-script.js', enabled = true) {
   if (!canDiscard()) return;
   state.collection = 'library';
-  installDraft({ name, source, filename, enabled: true, values: {} });
+  installDraft({ name, source, filename, enabled, values: {} });
+  workspace.editor();
   const draft = state.draft;
   setTimeout(() => { if (state.draft === draft && !draft.id) { ui('new-filename').focus(); ui('new-filename').select(); } }, 0);
   announce('Choose a filename, review the source, then create the script.');
@@ -801,6 +819,7 @@ async function deleteScript() {
   await manage('scripts.delete', { id: draft.id, expectedRevision: draft.meta.revision });
   installDraft(null);
   await refreshOverview();
+  workspace.home();
   announce('Script moved to Trash. Reload open pages to remove its existing effects.');
 }
 
@@ -824,6 +843,7 @@ async function purgeScript() {
   await manage('scripts.purge', { id: draft.id, expectedRevision: draft.meta.revision });
   installDraft(null);
   await refreshOverview();
+  workspace.home();
   announce('Script permanently deleted.');
 }
 
@@ -861,6 +881,13 @@ async function importBackup(file) {
   catch { throw new Error('This file is not valid JSON. Choose a ScriptMCP backup.'); }
   await refreshOverview();
   const rows = await reviewBackup(backup, state.scripts, async id => (await manage('scripts.get', { id })).script);
+  const protectedIds = new Set(state.recoveryEntries.map(d => d.scriptId));
+  if (dirty().any) protectedIds.add(state.draft.id);
+  for(const row of rows) {
+    if(row.kind==='Changed' && row.target && protectedIds.has(row.target.id)) {
+      row.kind='Conflict'; row.detail='Save or discard the local draft before replacing this script.';
+    }
+  }
   state.backup = rows;
   ui('backup-error').hidden = true;
   ui('backup-summary').textContent = ['New','Changed','Unchanged','Conflict'].map(kind => {
@@ -885,8 +912,7 @@ async function importBackup(file) {
       compare.append(element('summary','',row.target ? 'Compare source' : 'Review source'));
       compare.addEventListener('toggle', () => {
         if (!compare.open || compare.childElementCount > 1) return;
-        if (row.target) compare.append(element('strong','','Saved source'),element('pre','',row.savedSource));
-        compare.append(element('strong','','Backup source'),element('pre','',row.entry.source));
+        renderComparison(compare, row);
       });
       item.append(compare);
     }
@@ -1038,8 +1064,17 @@ function bindEvents() {
   ui('history-dialog').addEventListener('close', () => { state.history = null; });
   action('format-values', () => { editors.values.setValue(JSON.stringify(parseValues(), null, 2), { resetHistory: false }); });
   action('editor-find', () => activeEditor().find());
-  action('editor-wrap', () => activeEditor().toggleWrap());
-  action('open-extension-settings', openSettings);
+  action('editor-wrap', () => workspace.toggleWrap());
+  // Firefox requires the permission request inside this click. A startup
+  // refresh can still be fetching history when the onboarding UI appears.
+  ui('open-extension-settings').addEventListener('click', async () => {
+    const control = ui('open-extension-settings');
+    if (control.disabled) return;
+    control.disabled = true;
+    try { await openSettings(); }
+    catch (error) { announce(error.message, true); }
+    finally { control.disabled = false; }
+  });
   action('retry-engine', async () => { await manage('engine.reconcile'); await refreshStatus(); announce('Engine synchronization requested.'); });
   action('mcp-toggle', toggleMcp);
   action('export-backup', exportBackup);
@@ -1064,7 +1099,7 @@ function bindEvents() {
   ui('script-file-input').addEventListener('change', (event) => {
     const file = event.target.files[0];
     event.target.value = '';
-    if (file) runTask(async () => newDraft(await file.text(), file.name.replace(/\.user\.js$|\.js$/i, ''), file.name), { lockEditor: true });
+    if (file) runTask(async () => newDraft(await file.text(), file.name.replace(/\.user\.js$|\.js$/i, ''), file.name, false), { lockEditor: true });
   });
   ui('backup-file-input').addEventListener('change', (event) => {
     const file = event.target.files[0];
@@ -1092,7 +1127,7 @@ function bindEvents() {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); ui('rename-form').requestSubmit(); }
       return;
     }
-    if (ui('history-dialog').open || ui('connection').open) {
+    if (document.querySelector('dialog[open]') || !workspace.activeEditor()) {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') event.preventDefault();
       return;
     }
@@ -1133,14 +1168,20 @@ async function initialize() {
   bindEvents();
   renderControls();
   await runTask(async () => {
-    await refreshOverview();
-    const first = state.scripts.find((script) => !script.deletedAt);
-    if (first) await selectScript(first.id);
+    try {
+      await refreshOverview();
+      const first = state.scripts.find((script) => !script.deletedAt);
+      if (first) await selectScript(first.id);
+      await refreshRecovery();
+    } finally {
+      // Keep navigation and local preferences available even when the host starts late.
+      await workspace.start();
+    }
   });
-  await refreshRecovery();
   focusConnection();
   const poll = () => {
-    if (!document.hidden && !state.busy) refreshOverview().catch(() => {
+    if (!document.hidden && !state.busy) refreshOverview().then(()=>workspace.poll()).catch(() => {
+      state.status = null; workspace.refresh();
       setPill(ui('header-engine'), 'Worker unavailable', 'error');
       setPill(ui('header-mcp'), 'MCP offline', 'warning');
       ui('mcp-state').textContent = 'Unavailable';

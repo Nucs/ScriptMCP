@@ -65,6 +65,16 @@ async function dispatch(action, params = {}) {
     }
     return { ...engine.state };
   }
+  if (action === 'profiles.list') return hub.request('profiles.list');
+  if (['host.inputStatus', 'host.setInput', 'host.stopInput', 'host.decideInput'].includes(action)) {
+    if (action === 'host.decideInput' && params.allow) {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!tab?.id) throw fault('UNAVAILABLE_TAB', 'Select the target tab before approving.');
+      const frame = await chrome.webNavigation.getFrame({ tabId: tab.id, frameId: 0 });
+      return hub.request(action, { id: params.id, allow: true, tabId: tab.id, documentId: frame?.documentId });
+    }
+    return hub.request(action, params);
+  }
   if (action === 'bridge.setEnabled') return hub.setEnabled(params.enabled);
   if (action === 'logs.list') return diagnostics.list(params);
   if (action === 'executions.list') return diagnostics.executionList(params);

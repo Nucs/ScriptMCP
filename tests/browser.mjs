@@ -90,7 +90,7 @@ async function runSuite(){
     report.measurements.chrome=browser.version.product;
     report.measurements.extensionId=browser.extensionId;
     await browser.enableUserScripts();
-    dashboard=await browser.open(`chrome-extension://${browser.extensionId}/ui/dashboard.html`);
+    dashboard=await browser.open(`chrome-extension://${browser.extensionId}/ui/dashboard.html#split`);
     await browser.cdp.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false},dashboard.sessionId);
     const targets=await browser.cdp.send('Target.getTargets');
     const worker=targets.targetInfos.find(t=>t.type==='service_worker'&&t.url.startsWith(`chrome-extension://${browser.extensionId}/`));

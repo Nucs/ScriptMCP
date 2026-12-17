@@ -9,6 +9,7 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { createMcpServer, TOOL_DEFINITIONS } from './tools.mjs';
 import { BridgeError } from './bridge.mjs';
+import { InputPolicy, inputPolicy } from './input-policy.mjs';
 import { loadConfig, saveConfig, normalizeIp, isLoopback, authority, PROTOCOL, EXTENSION_ID, EXTENSION_ORIGIN, FIREFOX_EXTENSION_ID } from './config.mjs';
 import { NativeTickets } from './native-auth.mjs';
 import { callHost, stopHost } from './daemon-client.mjs';
@@ -33,7 +34,7 @@ const errorData = error => ({ code: typeof error?.code === 'string' ? error.code
 /** @param {number} ms Delay. @returns {Promise<void>} Resolves after ms. */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 /** Features announced to extensions and proxies of 0.10.0+. */
-export const HOST_FEATURES = Object.freeze(['parts', 'jobs', 'files', 'navigate', 'activate', 'screenshot', 'network', 'claims', 'toolkit']);
+export const HOST_FEATURES = Object.freeze(['parts', 'jobs', 'files', 'navigate', 'activate', 'screenshot', 'network', 'claims', 'toolkit', 'input-policy']);
 /** Raw bytes per file part sent to the browser (base64 makes them 4 MiB of text, about two transport parts). */
 export const FILE_PART_BYTES = 3 * 1024 * 1024;
 
@@ -75,6 +76,7 @@ export class ScriptMcpDaemon {
         this.state = null; this.library = options.library; this.servers = []; this.profiles = new Map(); this.peers = new Set(); this.daemonId = randomUUID(); this.ready = false; this.closed = false; this.activeHttp = 0; this.settingsTail = Promise.resolve(); this.closePromise = null;
         this.openEditor = options.openEditor || openInVSCode;
         this.browserAccessEpoch = 0;
+        this.inputPolicy = new InputPolicy(this);
         this.nativeTickets = new NativeTickets(options.nativeTickets);
         this.onLibraryChange = event => { for (const peer of this.profiles.values()) this.queueSync(peer, event?.contextId, event?.generation); };
         this.onLibraryDiagnostic = () => this.broadcastState();
@@ -323,7 +325,7 @@ export class ScriptMcpDaemon {
      * @returns {object} Status, including budgets, the agentscratch folder and the browser API capabilities.
      */
     status(caller) {
-        return { service: 'scriptmcp', protocol: PROTOCOL, version: VERSION, automatic: true, browserApi: browserApiStatus(budgets()), budgets: budgets(), agentScratch: this.scratch?.root ?? null, daemonId: this.daemonId, pid: process.pid, home: this.state.home, enabled: this.state.config.enabled, ...this.library.status(), connected: this.profiles.size > 0, listeners: this.state.config.listeners.map(x => ({ ...x, mcpUrl: `http://${authority(x.host, x.port)}/mcp` })), profiles: [...this.profiles.values()].map(p => ({ profileId: p.profileId, browser: p.browser, extensionId: p.extensionId, version: p.version, connected: true, lastSeen: p.lastSeen, syncedGeneration: p.syncedGeneration, syncError: p.syncError })), ...(caller ? { client: { id: caller.id, label: caller.label } } : {}) };
+        return { service: 'scriptmcp', protocol: PROTOCOL, version: VERSION, automatic: true, browserApi: browserApiStatus(budgets()), nativeInput: this.inputPolicy.settings, budgets: budgets(), agentScratch: this.scratch?.root ?? null, daemonId: this.daemonId, pid: process.pid, home: this.state.home, enabled: this.state.config.enabled, ...this.library.status(), connected: this.profiles.size > 0, listeners: this.state.config.listeners.map(x => ({ ...x, mcpUrl: `http://${authority(x.host, x.port)}/mcp` })), profiles: [...this.profiles.values()].map(p => ({ profileId: p.profileId, browser: p.browser, extensionId: p.extensionId, version: p.version, connected: true, lastSeen: p.lastSeen, syncedGeneration: p.syncedGeneration, syncError: p.syncError })), ...(caller ? { client: { id: caller.id, label: caller.label } } : {}) };
     }
     /**
      * Send one profile's current claims to its 0.10+ extension (shown in the popup).
@@ -403,11 +405,35 @@ export class ScriptMcpDaemon {
             if (!(await stat(path))?.isFile()) throw new BridgeError('NOT_FOUND', 'The saved script file is no longer available.');
             return this.openEditor({ filePath: path });
         }
+        if (['host.inputStatus', 'host.setInput', 'host.stopInput', 'host.decideInput'].includes(action)) {
+            if (!peer?.authenticated || this.profiles.get(peer.key) !== peer || !record(params))
+                throw new BridgeError('FORBIDDEN', 'Only a connected extension can manage native input.');
+            const policy = this.inputPolicy;
+            if (action === 'host.inputStatus') return policy.status(peer);
+            if (action === 'host.decideInput') return policy.decide(peer, params);
+            const stopping = action === 'host.stopInput';
+            if (stopping) policy.stop();
+            const save = this.settingsTail.then(async () => {
+                if (this.profiles.get(peer.key) !== peer && !stopping) throw new BridgeError('DISCONNECTED','Profile disconnected.');
+                if (!stopping && (params.revision !== policy.revision || !keys(params, ['revision', 'settings'])))
+                    throw new BridgeError('CONFLICT', 'Native input settings changed. Review the latest settings first.');
+                const next = stopping ? {...policy.settings, enabled:false} : inputPolicy(params.settings);
+                if (next.enabled && !this.state.config.enabled) throw new BridgeError('MCP_DISABLED', 'Turn on MCP access first.');
+                const revision = policy.revision;
+                await saveConfig(this.state, { ...this.state.config, nativeInput: next });
+                if (revision === policy.revision) policy.saved();
+                return policy.status(peer);
+            });
+            this.settingsTail = save.catch(() => {});
+            return save;
+        }
         if (action === 'host.setEnabled') {
             if (!peer || !keys(params, ['enabled']) || typeof params.enabled !== 'boolean') throw new BridgeError('FORBIDDEN', 'Only the authenticated extension can change MCP access.');
             const save = this.settingsTail.then(async () => {
                 const changed = this.state.config.enabled !== params.enabled;
-                await saveConfig(this.state, { ...this.state.config, enabled: params.enabled });
+                if (!params.enabled) this.inputPolicy.stop();
+                const nativeInput = this.inputPolicy.settings;
+                await saveConfig(this.state, { ...this.state.config, enabled: params.enabled, nativeInput });
                 if (changed) {
                     this.browserAccessEpoch++;
                     for (const client of this.profiles.values()) for (const [id, pending] of client.pending) if (pending.action?.startsWith('browser.')) {
@@ -499,7 +525,7 @@ export class ScriptMcpDaemon {
         return mutating ? { ...result, synchronization: { generation: this.library.status().generation, profiles: this.status().profiles.map(({ profileId, browser, syncedGeneration, syncError }) => ({ profileId, browser, syncedGeneration, syncError })) } } : result;
     }
     /** Fail only this profile's requests and remove it if still current. @param {object} peer Profile. @returns {void} */
-    detach(peer) { clearTimeout(peer.authTimer); peer.reassembler?.clear(); this.peers.delete(peer); if (this.profiles.get(peer.key) === peer) this.profiles.delete(peer.key); for (const pending of peer.pending.values()) { clearTimeout(pending.timer); pending.reject(new BridgeError('DISCONNECTED', 'Profile disconnected.')); } peer.pending.clear(); }
+    detach(peer) { this.inputPolicy.interrupt(peer); clearTimeout(peer.authTimer); peer.reassembler?.clear(); this.peers.delete(peer); if (this.profiles.get(peer.key) === peer) this.profiles.delete(peer.key); for (const pending of peer.pending.values()) { clearTimeout(pending.timer); pending.reject(new BridgeError('DISCONNECTED', 'Profile disconnected.')); } peer.pending.clear(); }
     /** Application heartbeats keep the extension worker responsive and detect dead peers. @returns {void} */
     tick() {
         const state = this.hostState(), signature = JSON.stringify(state);
@@ -517,7 +543,7 @@ export class ScriptMcpDaemon {
             this.library?.off('change', this.onLibraryChange); this.library?.off('diagnostic', this.onLibraryDiagnostic);
             try {
                 await closeNativeDriver(this);
-                await this.settingsTail; await this.library?.close();
+                this.inputPolicy.interrupt(); await this.settingsTail; await this.library?.close();
                 // Claim changes are saved without waiting (claims.json); let the last one reach the disk before exit.
                 // `saving` never rejects: ClaimStore.save swallows write failures and keeps claims in memory.
                 await this.claims?.saving;

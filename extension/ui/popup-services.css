@@ -14,3 +14,7 @@
 .popup-menu-command { display: block; width: calc(100% - 19px); height: auto; min-height: 28px; margin: 6px 0 0 19px; white-space: normal; overflow-wrap: anywhere; text-align: left; }
 /* 0.10.0: a session's claim on this tab (scriptmcp_claim); one compact attention-coloured line under the heading. */
 .popup-claim { margin: 2px 0 6px; color: var(--fgColor-attention); font-size: 11px; line-height: 17px; overflow-wrap: anywhere; }
+
+#input-prompt { padding:10px; border:1px solid var(--borderColor-attention-muted); border-radius:7px; overflow-wrap:anywhere; }
+#prompt-summary { margin:7px 0; white-space:pre-wrap; }
+#panic { margin-top:8px; }

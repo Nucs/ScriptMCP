@@ -6,6 +6,7 @@ import { isIP } from 'node:net';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { BridgeError } from './bridge.mjs';
 import { normalizeBudgets } from '../extension/lib/common.js';
+import { inputPolicy } from './input-policy.mjs';
 export const PROTOCOL = 2;
 export const EXTENSION_ID = 'jgdoecbcfcfieabipokambnkmeaolfhi';
 export const EXTENSION_ORIGIN = `chrome-extension://${EXTENSION_ID}`;
@@ -46,7 +47,12 @@ export function validateConfig(input) {
         try { normalizeBudgets(input.budgets); } catch (error) { throw new BridgeError('CONFIG_INVALID', 'Invalid ScriptMCP config.json budgets: ' + error.message); }
         budgets = { ...input.budgets };
     }
-    return { version: 1, token: input.token, enabled: input.enabled, listeners, ...(budgets ? { budgets } : {}) };
+    let nativeInput;
+    if (input.nativeInput !== undefined) {
+        try { nativeInput = inputPolicy(input.nativeInput); }
+        catch { throw new BridgeError('CONFIG_INVALID', 'Invalid native input settings.'); }
+    }
+    return { version: 1, token: input.token, enabled: input.enabled, listeners, ...(nativeInput ? { nativeInput } : {}), ...(budgets ? { budgets } : {}) };
 }
 /** Resolve independently of cwd. @param {object} [env] Environment. @returns {string} Absolute home. */
 export function hostHome(env = process.env) { return resolve(env.SCRIPTMCP_HOME || join(homedir(), '.scriptmcp')); }

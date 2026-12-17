@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PRIMER_PACKAGES = ['@primer/css', '@primer/primitives', '@primer/octicons'];
-const ICONS = ['file-code', 'file-directory', 'search', 'sync', 'pencil', 'x', 'check', 'plus', 'trash', 'gear', 'chevron-down', 'download', 'upload'];
+const ICONS = ["file-code","file-directory","search","sync","pencil","x","check","plus","trash","gear","chevron-down","download","upload","terminal","sidebar-collapse","stack","code","pulse","plug","chevron-right","sidebar-expand","device-desktop","x-circle","command-palette","bell","question","zap","filter","sort-desc","arrow-right","undo","sliders","shield-lock","cursor","archive","check-circle-fill","dash","history","shield-check","info","arrow-left","arrow-down","arrow-up","mark-github","alert","check-circle","kebab-horizontal","browser","clock","copy","log","circle","sort-asc","issue-opened","eye","rows"];
 
 /** Hash original package bytes. @param {Uint8Array|string} bytes Data. @returns {string} SHA-256 hex. */
 function hash(bytes) { return createHash('sha256').update(bytes).digest('hex'); }

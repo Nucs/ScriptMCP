@@ -151,7 +151,7 @@ async function suite() {
   browser = await startBrowser({ extensionPath: extension, scratchRoot: run });
   report.measurements.chrome = browser.version.product; report.measurements.isolatedHostPort = port;
   await browser.enableUserScripts();
-  dashboard = await browser.open(`chrome-extension://${browser.extensionId}/ui/dashboard.html`);
+  dashboard = await browser.open(`chrome-extension://${browser.extensionId}/ui/dashboard.html#split`);
   await browser.cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false }, dashboard.sessionId);
   await poll(() => manage('status'), state => state.bridge?.connected && state.bridge?.synchronized, 15000, 'isolated host connection');
   const base = source('CodeMirror feature fixture', 'function greet(name) {\n  const message = "needle_token " + name;\n  return { message, count: 42 };\n}\nconsole.log(greet("needle_token"));');
@@ -202,6 +202,7 @@ async function suite() {
   await focusEditor('#values-editor'); await browser.shortcut(dashboard, 's');
   const stored = await poll(() => manage('scripts.values.get', { id: record.id }), value => value.values.theme === 'dark');
   verdict('jsonKeyboardSavePersistsPrototypeNamedKey', Object.hasOwn(stored.values, '__proto__') && stored.values.__proto__.kept);
+  await idle(); // The host write can precede completion of the editor refresh.
   await replace('{ "broken": }', '#values-editor');
   await check('jsonSyntaxErrorMarkedWithoutLosingDraft', async () => (await poll(() => editor('#values-editor'), value => value.diagnostics.length > 0)).value === '{ "broken": }');
   await browser.click(dashboard, '#save-editor'); await idle();
@@ -271,8 +272,9 @@ async function suite() {
   await browser.click(dashboard, '#editor-find');
   verdict('findToolbarOpensRealSearchPanel', await inspect('!!document.querySelector(".cm-search input[name=search]")'));
   await browser.key(dashboard, 'Escape');
+  const beforeWrap = await inspect('document.querySelector("#editor-wrap").getAttribute("aria-pressed")');
   await browser.click(dashboard, '#editor-wrap');
-  verdict('wrapToolbarChangesLayoutNotSource', await inspect('document.querySelector("#editor-wrap").getAttribute("aria-pressed")==="true"&&!!document.querySelector("#source-editor .cm-lineWrapping")') && (await editor()).value === draft);
+  verdict('wrapToolbarChangesLayoutNotSource', await inspect(`document.querySelector('#editor-wrap').getAttribute('aria-pressed')!=='${beforeWrap}'&&!!document.querySelector('#source-editor .cm-lineWrapping')===${beforeWrap==='false'}`) && (await editor()).value === draft);
   await browser.click(dashboard, '#editor-wrap');
 
   const stopDialog = browser.cdp.subscribe(event => {
@@ -309,13 +311,13 @@ async function suite() {
   verdict('largeDocumentRealInputRemainsResponsive', report.measurements.largeEditMs < 1000);
   await browser.shortcut(dashboard, 's'); await poll(() => manage('scripts.get', { id: largeRecord.id }), value => value.script.source.endsWith('// large edit\n'));
   await select(record.id);
-  const palette = await inspect(`(()=>{const color=selector=>{let e=document.querySelector(selector),c;do{c=getComputedStyle(e).backgroundColor;e=e.parentElement}while(e&&c==='rgba(0, 0, 0, 0)');return c};return Object.fromEntries([['page','body'],['header','.app-header'],['panel','.file-heading'],['code','.cm-editor']].map(([name,selector])=>[name,color(selector)]))})()`);
-  const paletteTokens = await inspect(`Object.fromEntries(['--bgColor-default','--header-bgColor','--bgColor-muted'].map(token=>[token,getComputedStyle(document.documentElement).getPropertyValue(token).trim()]))`);
+  const palette = await inspect(`(()=>{const color=selector=>{let e=document.querySelector(selector),c;do{c=getComputedStyle(e).backgroundColor;e=e.parentElement}while(e&&c==='rgba(0, 0, 0, 0)');return c};return Object.fromEntries([['page','body'],['header','#bar'],['panel','.file-heading'],['code','.cm-editor']].map(([name,selector])=>[name,color(selector)]))})()`);
+  const paletteTokens = await inspect(`Object.fromEntries(['--bg','--header','--panel'].map(token=>[token,getComputedStyle(document.body).getPropertyValue(token).trim()]))`);
   /** Convert a package color token to Chrome's computed RGB spelling. @param {string} value CSS token. @returns {string} Computed-style spelling. */
   const rgb = value => /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(value) ? `${value.length===9?'rgba':'rgb'}(${[1,3,5].map(index=>parseInt(value.slice(index,index+2),16)).join(', ')}${value.length===9?', '+Math.round(parseInt(value.slice(7),16)/255*100)/100:''})` : value;
   report.measurements.palette = palette;
   report.measurements.paletteTokens = paletteTokens;
-  verdict('githubCharcoalPaletteApplied', palette.page === rgb(paletteTokens['--bgColor-default']) && palette.header === rgb(paletteTokens['--header-bgColor']) && palette.panel === rgb(paletteTokens['--bgColor-muted']) && palette.code === rgb(paletteTokens['--bgColor-default']));
+  verdict('workspacePaletteApplied', palette.page === rgb(paletteTokens['--bg']) && palette.header === rgb(paletteTokens['--header']) && palette.panel === rgb(paletteTokens['--panel']) && palette.code === rgb(paletteTokens['--bg']));
   await check('desktopSidebarAndEditorFitViewport', () => inspect(`(()=>{const l=document.querySelector('.library').getBoundingClientRect(),e=document.querySelector('.editor-panel').getBoundingClientRect();return l.right<=e.left&&e.right<=innerWidth&&document.documentElement.scrollWidth<=innerWidth})()`));
   await browser.screenshot(dashboard, join(run, 'dashboard-1440.png'));
   await browser.cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: false }, dashboard.sessionId);

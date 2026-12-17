@@ -26,7 +26,7 @@ async function click(selector) { await browser.click(dashboard, selector); await
 /** Replace using actual keyboard input. @param {string} text Text. @param {string} [pane] Pane. @returns {Promise<void>} Typed. */
 async function replace(text, pane = 'source') { if ((await editor(pane)).readOnly) await click('#edit-code'); await browser.click(dashboard, '#' + pane + '-editor .cm-content'); await browser.shortcut(dashboard, 'a'); await browser.type(dashboard, text); await poll(() => editor(pane), value => value.value === text); }
 /** Open another manager in the same isolated profile. @returns {Promise<void>} Ready dashboard. */
-async function openDashboard() { dashboard = await browser.open('chrome-extension://' + browser.extensionId + '/ui/dashboard.html'); await browser.cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false }, dashboard.sessionId); await poll(() => inspect('!!document.querySelector("[data-script-id]")')); await idle(); }
+async function openDashboard() { dashboard = await browser.open('chrome-extension://' + browser.extensionId + '/ui/dashboard.html#split'); await browser.cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false }, dashboard.sessionId); await poll(() => inspect('!!document.querySelector("[data-script-id]")')); await idle(); }
 /** Synthetic userscript. @param {string} body Code. @param {string} [name] Name. @returns {string} Source. */
 const source = (body, name = 'History browser fixture') => '// ==UserScript==\n// @name ' + name + '\n// @namespace history-browser\n// @match https://example.invalid/*\n// @grant none\n// ==/UserScript==\n' + body + '\n';
 

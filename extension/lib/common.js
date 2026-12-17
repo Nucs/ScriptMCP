@@ -1,5 +1,5 @@
 /** Shared validation and hashing primitives; no browser state is touched on import. */
-export const VERSION = '0.10.3';
+export const VERSION = '0.11.0';
 
 const MiB = 1024 * 1024;
 /**

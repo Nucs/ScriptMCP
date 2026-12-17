@@ -84,7 +84,8 @@ export function makeCommand(p, browser, marker, box) {
  * @param {string} exe Private compiler output. @param {object} command Validated action.
  * @param {Function} confirm Revalidate access and the exact target. @returns {Promise<object>} Dispatch state.
  */
-export async function sendNative(exe, command, confirm) {
+export async function sendNative(exe, command, confirm, signal) {
+    if (signal?.aborted) return {ok:false,reason:'INPUT_STOPPED',sent:false};
     const child = spawn(exe, [], { windowsHide: true, stdio: ['pipe','pipe','ignore'] });
     let failure, sent = false;
     const timeout = setTimeout(() => { failure='NATIVE_TIMEOUT'; child.kill(); }, 30000);
@@ -92,12 +93,15 @@ export async function sendNative(exe, command, confirm) {
     child.stdin.on('error', () => {});
     const ended = new Promise(resolve => child.once('close', resolve));
     const lines = createInterface({input:child.stdout});
+    const stop = () => { failure='INPUT_STOPPED'; child.stdin.write('stop\n'); };
+    signal?.addEventListener('abort', stop, {once:true});
     try {
         child.stdin.write(JSON.stringify(command)+'\n');
         for await (const line of lines) {
             const answer = JSON.parse(line.replace(/^\uFEFF/,''));
             if (answer.stage) {
                 const guard = await confirm(answer.stage);
+                if (signal?.aborted) return {ok:false,reason:'INPUT_STOPPED',sent};
                 if (!guard.ok) return {ok:false,reason:guard.reason,sent};
                 sent = true;
                 child.stdin.write('continue\n');
@@ -105,6 +109,7 @@ export async function sendNative(exe, command, confirm) {
         }
         return {ok:false,reason:failure || 'NATIVE_STOPPED',sent};
     } finally {
+        signal?.removeEventListener('abort', stop);
         lines.close(); child.stdin.end();
         await ended;
         clearTimeout(timeout);

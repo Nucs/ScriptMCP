@@ -28,6 +28,11 @@ try {
         res.writeHead(200,{'content-type':'text/html;charset=utf-8','cache-control':'no-store'});
         res.end(preview && req.url==='/preview' ? preview : html);
     }});
+    if (headed) {
+        const current=await env.browsers[0].manage('host.inputStatus');
+        await env.browsers[0].manage('host.setInput',{ revision:current.revision,
+            settings:{ enabled:true,keyboard:true,mouse:true,touch:true,confirm:false } });
+    }
     console.log('RUN '+env.run);
     const transport=new StdioClientTransport({command:process.execPath,args:[join(import.meta.dirname,'../server/index.mjs')],
         env:{...process.env,SCRIPTMCP_HOME:env.home,SCRIPTMCP_PORT:String(env.host.state.config.listeners[0].port)},stderr:'pipe'});

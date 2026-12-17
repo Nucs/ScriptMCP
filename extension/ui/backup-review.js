@@ -51,6 +51,7 @@ export async function reviewBackup(backup, library, read) {
         row.kind = changes.length ? 'Changed' : 'Unchanged';
         row.detail = changes.length ? changes.join(' · ') : 'Already in your library';
         row.savedSource = current.source;
+        row.savedValues = current.values;
       }
       rows.push(row);
     } catch (error) {

@@ -9,7 +9,7 @@ A single host can serve multiple browser profiles and multiple stdio clients. St
 3. Use `scriptmcp_interact` with `action: "inspect"` and a CSS selector. Check visibility, editability, pointer reachability and focus. Keep the returned document identity for the action.
 4. Specify an expected result when sending input. Check `verified`, the final state and the number of characters accepted. If the connection drops, inspect the page again before deciding whether to retry.
 
-Windows native input operates on the foreground desktop. Keep the selected page in front and avoid concurrent input. A headless session can exercise DOM actions but cannot establish that a physical input event was delivered.
+Native input starts off. Enable the required devices in **Settings → Native input**. With confirmation on, approve the action from the extension popup in the target tab within 25 seconds. Windows native input operates on the foreground desktop. Keep the selected page in front and avoid concurrent input. A headless session can exercise DOM actions but cannot establish that a physical input event was delivered.
 
 | Task | Tools |
 | --- | --- |

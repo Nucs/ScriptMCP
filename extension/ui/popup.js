@@ -118,6 +118,19 @@ async function refreshTab() {
 }
 
 /** Refresh the shared host state without guessing success from a click. @returns {Promise<void>} Current status displayed. */
+let inputRequest = null;
+async function refreshInput(bridge) {
+  const policy = bridge?.connected && bridge?.features?.includes('input-policy') ? await manage('host.inputStatus') : null;
+  ui('panic').hidden = !policy?.settings.enabled;
+  const request = policy?.pending;
+  if (inputRequest?.id !== request?.id) {
+    inputRequest = request;
+    ui('prompt-summary').textContent = request ? [request.action, request.origin, 'Tab ' + request.tabId, request.target].join(' · ') : '';
+    ui('approve-input').disabled = ui('deny-input').disabled = !request;
+  }
+  ui('input-prompt').hidden = !request;
+}
+
 async function refreshStatus() {
   try {
     const response = await chrome.runtime.sendMessage({ type: 'scriptmcp:manage', action: 'status', params: {} });
@@ -131,6 +144,7 @@ async function refreshStatus() {
     ui('popup-engine').textContent = engine.available && engine.synchronized ? 'Engine ready' : engine.available && !engine.error ? 'Synchronizing…' : engine.available ? 'Needs attention' : 'Setup needed';
     ui('popup-open-settings').hidden = Boolean(engine.available);
     const connected = Boolean(status.bridge?.connected);
+    await refreshInput(status.bridge).catch(()=>{ ui('input-prompt').hidden = true; });
     currentEnabled = status.bridge?.enabled === true;
     ui('popup-dot').classList.toggle('is-good', connected);
     ui('popup-bridge').textContent = connected ? 'Shared host connected' : 'Waiting for local host';
@@ -161,6 +175,23 @@ async function initialize() {
     } catch (error) { showError(error); }
     finally { changing = false; await refreshStatus(); }
   });
+  ui('panic').onclick = async () => {
+    try { await manage('host.stopInput'); await refreshStatus(); } catch (error) { showError(error); }
+  };
+  for (const allow of [true,false]) {
+    const control = ui(allow?'approve-input':'deny-input');
+    let pointerId;
+    control.onpointerdown = () => {pointerId=inputRequest?.id;};
+    control.onclick = async event => {
+      if (!event.isTrusted || !inputRequest || (event.detail && pointerId !== inputRequest.id)) return;
+      ui('approve-input').disabled = ui('deny-input').disabled = true;
+      try {
+        await manage('host.decideInput',{id:inputRequest.id,allow});
+        if(allow)window.close();
+        else await refreshStatus();
+      } catch (error) { showError(error); await refreshStatus(); }
+    };
+  }
   await refreshStatus();
   await refreshTab().catch(showError);
   setInterval(() => { if (!changing) refreshStatus(); if (!siteChanging) refreshTab().catch(showError); }, 2000);

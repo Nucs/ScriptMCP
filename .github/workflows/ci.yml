@@ -73,6 +73,7 @@ jobs:
       - run: npm run test:browser
       - run: npm run test:primer-browser
       - run: npm run test:dashboard-browser
+      - run: npm run test:workspace-browser
       - run: npm run test:agent-ux
       - run: npm run test:interaction-browser
 

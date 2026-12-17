@@ -64,7 +64,7 @@ async function suite() {
   daemon = await startDaemon({ home: join(run, 'host'), port });
   await writeFile(join(extension, 'lib/host-config.js'), `export const HOST_PORT=${port};export const DISCOVERY_URL='http://127.0.0.1:${port}/discovery';\n`);
   browser = await startBrowser({ extensionPath: extension, scratchRoot: run }); await browser.enableUserScripts();
-  dashboard = await browser.open(`chrome-extension://${browser.extensionId}/ui/dashboard.html`);
+  dashboard = await browser.open(`chrome-extension://${browser.extensionId}/ui/dashboard.html#split`);
   await browser.cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false }, dashboard.sessionId);
   await poll(() => manage('status'), value => value.bridge?.connected && value.bridge?.synchronized, 15000, 'private host connection');
   const sourceRoot = keptUserscriptsDirectory();

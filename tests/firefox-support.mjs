@@ -77,6 +77,7 @@ export async function startFirefox({ scratchRoot, extensionPath, downloadDirecto
     },
     /** Exercise the extension button and Firefox's native acknowledgement/Allow controls using trusted pointer input. */
     async enableUserScripts(tab, selector = '#open-extension-settings') {
+      await firefoxPoll(() => browser.evaluate(tab, '(()=>{const el=document.querySelector('+JSON.stringify(selector)+');return !!el?.offsetWidth&&!el.disabled})()'), Boolean, 15000, 'Firefox permission control visible');
       await browser.click(tab, selector); await browser.context('chrome');
       try {
         await firefoxPoll(() => browser.evaluate(null, 'document.querySelector("#notification-popup")?.state==="open"&&Boolean(document.querySelector("#addon-webext-permissions-notification moz-checkbox")?.shadowRoot?.querySelector("input"))'), Boolean, 10000, 'Firefox userscript permission prompt');

@@ -22,7 +22,7 @@ async function suite() {
   host = await startDaemon({ home: join(run, 'host'), port });
   await writeFile(join(extension, 'lib/host-config.js'), `export const HOST_PORT=${port};export const DISCOVERY_URL='http://127.0.0.1:${port}/discovery';\n`);
   fixture = await fixtureServer(); browser = await startBrowser({ extensionPath: extension, scratchRoot: run }); await browser.enableUserScripts();
-  dashboard = await browser.open(`chrome-extension://${browser.extensionId}/ui/dashboard.html`);
+  dashboard = await browser.open(`chrome-extension://${browser.extensionId}/ui/dashboard.html#split`);
   const status = await poll(() => manage('status'), item => item.bridge?.synchronized, 15000, 'private host');
   if (status.bridge.directory !== join(run, 'host', 'scripts')) throw new Error('Private host boundary mismatch.');
   const source = (name, grants, body) => `// ==UserScript==\n// @name ${name}\n// @namespace diagnostic-review\n// @match http://127.0.0.1/fixture/diagnostics\n// @run-at document-start\n${grants.map(x => '// @grant ' + x).join('\n')}\n// ==/UserScript==\n${body}\n`;

@@ -18,14 +18,20 @@ export async function interact({host,peer,caller,request,check},p) {
     const locked=p.action!=='inspect';
     if (native && !caller.local) throw new BridgeError('FORBIDDEN','Native input is available only to local MCP clients.');
     if (locked && busy) throw new BridgeError('BUSY','Another interaction is in progress. No input was sent.');
+    check();
+    const session = native ? host.inputPolicy.begin(peer,p.action) : null;
     if (locked) busy=true;
     const nonce='ScriptMCP-'+randomUUID(), id=p.tabId;
-    let documentId, prepared=false, dispatched=false;
+    let documentId, origin, prepared=false, dispatched=false;
+    const ensureActive = () => {
+        if (session?.signal.aborted) throw new BridgeError('INPUT_STOPPED', 'Native input was stopped.');
+        check();
+    };
     const result=data=>({browser:peer.browser,profileId:peer.profileId,tabId:id,documentId:documentId || null,
         action:p.action,mode:p.mode,durationMs:Date.now()-start,dispatched,...data});
     /** @returns {Promise<void>} Resolve and then recheck the current top frame. Never activate or wake a tab. */
     async function current() {
-        check();
+        ensureActive();
         const tab=(await request('browser.tabs',{tabId:id,limit:1})).tabs[0];
         if (!tab || tab.tabId!==id) throw new BridgeError('TAB_NOT_FOUND','The selected tab is gone.');
         if (tab.discarded || tab.restricted || !/^https?:/.test(tab.url)) throw new BridgeError('UNAVAILABLE_TAB','Select an awake HTTP(S) tab.');
@@ -35,7 +41,8 @@ export async function interact({host,peer,caller,request,check},p) {
         if (!top?.documentId || (documentId && top.documentId!==documentId) || (p.documentId && p.documentId!==top.documentId))
             throw new BridgeError('TARGET_NOT_FOUND','The selected document has changed.');
         documentId=top.documentId;
-        check();
+        origin=new URL(tab.url).origin;
+        ensureActive();
     }
     /** @param {string} stage Observer phase. @returns {Promise<object>} Only the exact isolated top frame may answer. */
     async function page(stage) {
@@ -50,6 +57,10 @@ export async function interact({host,peer,caller,request,check},p) {
     }
     try {
         await current();
+        if (native) {
+            await host.inputPolicy.authorize(session,p,origin,documentId);
+            ensureActive();
+        }
         const exe=native ? await nativeDriver(host) : null;
         if (native) await current();
         prepared=p.action!=='inspect';
@@ -61,9 +72,10 @@ export async function interact({host,peer,caller,request,check},p) {
             receipt=await sendNative(exe,cmd,async () => {
                 await current();
                 const guard=await page('guard');
+                ensureActive();
                 if (guard.ok) dispatched=true;
                 return guard;
-            });
+            },session.signal);
             dispatched=receipt.sent;
         } else {
             dispatched=true;
@@ -78,6 +90,7 @@ export async function interact({host,peer,caller,request,check},p) {
         return result({ok:false,verified:false,reason:error.code || 'OUTCOME_UNKNOWN',executionMayContinue:true});
     } finally {
         if (prepared && documentId) await page('dispose').catch(()=>{});
+        if (session) host.inputPolicy.finish(session);
         if (locked) busy=false;
     }
 }

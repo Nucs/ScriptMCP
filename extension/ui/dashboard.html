@@ -4,16 +4,43 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark">
   <title>ScriptMCP · Scripts</title>
   <link rel="stylesheet" href="../vendor/primer.css"><link rel="stylesheet" href="../vendor/primer-dark.css"><link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="workspace.css">
   <script type="module" src="dashboard.js"></script>
 </head>
 <body class="dashboard">
-  <a class="skip-link" href="#editor-region">Skip to code</a>
-  <header class="Header app-header">
-    <a class="Header-link brand" href="dashboard.html" aria-label="ScriptMCP home"><span class="brand-mark" aria-hidden="true">S_</span>ScriptMCP</a>
-    <span class="header-divider" aria-hidden="true">/</span><span class="header-section">Scripts</span>
-    <div class="header-actions"><span id="header-mcp" class="IssueLabel status-pill" role="status">MCP connecting</span><span id="header-engine" class="IssueLabel status-pill" role="status">Connecting…</span><a id="settings-link" class="btn" href="#connection" aria-haspopup="dialog" aria-controls="connection"><span class="octicon icon-gear mr-1" aria-hidden="true"></span>Settings</a><button id="new-script" class="btn btn-primary" type="button"><span class="octicon icon-plus mr-1" aria-hidden="true"></span>New script</button></div>
-  </header>
-  <main class="app-main">
+  <a class="skip-link" href="#main">Skip to workspace</a>
+  <div id="app">
+    <div id="shade"></div>
+    <aside id="rail" aria-label="Navigation">
+      <div class="brand"><span class="app-logo"><span class="ico wi wi-terminal" aria-hidden="true"></span></span><span class="app-name">ScriptMCP</span><button type="button" id="collapse-rail" class="iconbtn" title="Collapse navigation" aria-label="Collapse navigation" ><span class="ico wi wi-sidebar-collapse" aria-hidden="true"></span></button></div>
+      <nav aria-label="Workspace">
+        <div class="eyebrow">Workspace</div>
+        <button type="button"  class="navrow" data-page="scripts" title="Scripts" aria-label="Scripts"><span class="ico wi wi-stack" aria-hidden="true"></span><span class="nav-label">Scripts</span><small id="rail-scripts-count"></small></button>
+<button type="button"  class="navrow" data-page="editor" title="Editor" aria-label="Editor"><span class="ico wi wi-code" aria-hidden="true"></span><span class="nav-label">Editor</span></button>
+<button type="button"  class="navrow" data-page="activity" title="Activity" aria-label="Activity"><span class="ico wi wi-pulse" aria-hidden="true"></span><span class="nav-label">Activity</span></button>
+<button type="button"  class="navrow" data-page="connections" title="Connections" aria-label="Connections"><span class="ico wi wi-plug" aria-hidden="true"></span><span class="nav-label">Connections</span></button>
+<button type="button"  class="navrow" data-page="settings" title="Settings" aria-label="Settings"><span class="ico wi wi-gear" aria-hidden="true"></span><span class="nav-label">Settings</span></button>
+<div class="rule"></div><button type="button"  class="navrow" data-page="trash" title="Trash" aria-label="Trash"><span class="ico wi wi-trash" aria-hidden="true"></span><span class="nav-label">Trash</span><small id="rail-trash-count"></small></button>
+      </nav>
+      <button type="button" id="host-link" class="host" data-page="connections" title="View connections" aria-label="View connections"><i class="live"></i><span id="host-summary">Connecting…</span><span class="ico wi wi-chevron-right" aria-hidden="true"></span></button>
+    </aside>
+    <div id="workspace">
+      <header id="bar">
+        <div class="barleft"><button type="button" id="expand-rail" class="iconbtn" title="Show navigation" aria-label="Show navigation" aria-controls="rail"><span class="ico wi wi-sidebar-expand" aria-hidden="true"></span></button><span class="workspace-label"><span class="ico wi wi-device-desktop" aria-hidden="true"></span>Local workspace</span>
+          <span id="header-engine" class="status-pill" role="status">Connecting…</span>
+        </div>
+        <div class="barright">
+          <button type="button" id="stop-input" class="btn btn-sm btn-danger emergency" hidden><span class="ico wi wi-x-circle" aria-hidden="true"></span>Stop input</button>
+          <span id="header-mcp" class="status-pill" role="status">MCP connecting</span>
+          <button type="button" id="quick-mcp" class="sw" role="switch" aria-label="MCP access" aria-checked="false" disabled><span></span></button>
+          <b class="sep"></b>
+          <button type="button" id="commands" class="iconbtn" title="Commands (Ctrl+K)" aria-label="Commands (Ctrl+K)" ><span class="ico wi wi-command-palette" aria-hidden="true"></span></button>
+          <button type="button" id="notifications" class="iconbtn" title="Notifications" aria-label="Notifications" ><span class="ico wi wi-bell" aria-hidden="true"></span></button>
+          <button type="button" id="help" class="iconbtn" title="Keyboard shortcuts" aria-label="Keyboard shortcuts" ><span class="ico wi wi-question" aria-hidden="true"></span></button>
+          <div id="edit-tools" class="inline" hidden><a id="settings-link" class="btn" href="#connection" aria-haspopup="dialog" aria-controls="connection"><span class="octicon icon-gear mr-1" aria-hidden="true"></span>Settings</a><button id="new-script" class="btn btn-primary" type="button"><span class="octicon icon-plus mr-1" aria-hidden="true"></span>New script</button></div>
+        </div>
+      </header>
+      <main class="app-main" id="main" tabindex="-1">
     <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
     <details id="recovery-panel" class="workspace-settings recovery-panel" open hidden><summary>Recover unsaved drafts <span id="recovery-count" class="IssueLabel count">0</span></summary><div class="recovery-controls"><label for="recovery-select">Saved on this browser profile</label><select id="recovery-select" class="form-select" aria-label="Recovery draft"></select><button id="recover-draft" class="btn btn-sm" type="button">Recover draft</button><button id="discard-recovery" class="btn btn-sm" type="button">Discard copy</button><p class="fine-print">Recovery does not change saved scripts. Git history contains saved source only.</p></div></details>
     <section id="engine-onboarding" class="onboarding" aria-labelledby="onboarding-heading" hidden><div><strong id="onboarding-heading">Allow your scripts to run</strong><p id="onboarding-message">Enable Allow User Scripts in Chrome’s extension settings.</p></div><div class="button-row"><button id="open-extension-settings" class="btn btn-sm" type="button">Open Chrome settings</button><button id="retry-engine" class="btn btn-sm" type="button">Retry engine</button></div></section>
@@ -21,11 +48,95 @@
       <span role="alert" id="issue-summary"></span>
       <button type="button" class="btn btn-sm" id="review-issues" aria-haspopup="dialog">Review issues</button>
     </div>
-    <div class="workspace">
+      <div id="surface" class="surface">
+        <section class="content" id="library-page" aria-labelledby="list-title">
+          <div class="heading"><h1 id="list-title">Scripts</h1><div class="inline actions">
+            <button type="button" id="reload-grid" class="iconbtn" title="Refresh library" aria-label="Refresh library" ><span class="ico wi wi-sync" aria-hidden="true"></span></button>
+            <button type="button" id="split-view" class="iconbtn" title="Open split view" aria-label="Open split view" data-page="split"><span class="ico wi wi-sidebar-expand" aria-hidden="true"></span></button>
+            <button type="button" id="import-file" class="btn" ><span class="ico wi wi-upload" aria-hidden="true"></span>Import</button>
+            <button type="button" id="create-script" class="btn btn-primary" ><span class="ico wi wi-plus" aria-hidden="true"></span>New script</button>
+            <button type="button" id="empty-trash" class="btn btn-danger" hidden><span class="ico wi wi-trash" aria-hidden="true"></span>Empty trash</button>
+          </div></div>
+          <div class="overview" id="overview">
+            <button class="stat" id="show-enabled"><span class="stat-copy"><span class="stat-title"><span class="ico wi wi-zap" aria-hidden="true"></span>Enabled scripts</span><span class="stat-num" id="enabled-total">—</span></span><span class="segments" id="segments" aria-hidden="true"></span></button>
+            <button class="stat" data-page="activity" id="runs" title="This profile’s retained initial execution reports"><span class="stat-copy"><span class="stat-title"><span class="ico wi wi-pulse" aria-hidden="true"></span>Recent runs</span><span class="stat-num" id="run-total">—</span></span><span class="trend" id="trend"></span></button>
+            <button class="stat issue-stat" id="review-health"><span class="stat-copy"><span class="stat-title" id="health-label">Library health</span><span class="stat-num" id="issue-total">—</span></span><span class="stat-link" id="review-link"></span></button>
+          </div>
+          <div class="tools">
+            <label class="find"><span class="ico wi wi-search" aria-hidden="true"></span><input id="query" type="search" placeholder="Search scripts or sites…" class="form-control" aria-label="Search scripts or sites" autocomplete="off"><kbd>/</kbd></label>
+            <div class="right-tools"><button type="button" id="filter-grid" class="btn" aria-haspopup="menu"><span class="ico wi wi-filter" aria-hidden="true"></span>Filter</button><button type="button" id="sort-grid" class="btn sort" aria-haspopup="menu"><span class="ico wi wi-sort-desc" aria-hidden="true"></span>Last run</button></div>
+          </div>
+          <div id="matchbar" hidden><span id="match-count" role="status"></span><button type="button" id="clear-query" class="linkbtn" ><span class="ico wi wi-x" aria-hidden="true"></span>Clear filters</button></div>
+          <div id="selection" class="bulk" hidden><button type="button" id="deselect" class="iconbtn" title="Clear selection" aria-label="Clear selection" ><span class="ico wi wi-x" aria-hidden="true"></span></button><strong id="selected-count"></strong><div class="spacer"></div>
+            <button type="button"  class="btn btn-sm" data-batch="Enable">Enable</button><button type="button"  class="btn btn-sm" data-batch="Disable">Disable</button><button type="button"  class="btn btn-sm" data-batch="Trash">Trash</button><button type="button"  class="btn btn-sm" data-batch="Restore">Restore</button><button type="button"  class="btn btn-sm btn-danger" data-batch="Delete">Delete</button>
+          </div>
+          <div class="table-shell">
+            <table class="scripts-table" aria-label="Script library"><thead><tr>
+              <th class="pick"><input type="checkbox" class="check" id="check-all" aria-label="Select visible scripts"></th>
+              <th class="identity"><button id="by-name">Script</button></th><th class="site">Runs on</th><th class="version">Version</th>
+              <th class="last"><button id="by-last">Last run</button></th><th class="health">Status</th><th class="togglecell" id="switch-heading">On</th><th class="rowactions" aria-label="Actions"></th>
+            </tr></thead><tbody id="grid"></tbody></table>
+            <div id="blank-grid" class="blank" hidden></div>
+          </div>
+          <div class="footline"><span id="grid-count"></span><span><span class="ico wi wi-command-palette" aria-hidden="true"></span> <kbd>Ctrl</kbd><kbd>K</kbd> Commands</span></div>
+        </section>
+        <section class="content smaller" id="activity-page" hidden>
+          <div class="heading"><h1>Activity</h1><div class="inline actions"><button type="button" id="events-refresh" class="btn" ><span class="ico wi wi-sync" aria-hidden="true"></span>Refresh</button><button type="button" id="events-export" class="btn" ><span class="ico wi wi-download" aria-hidden="true"></span>Export log</button></div></div>
+          <div class="panel chartpanel"><div class="stat-title"><span class="ico wi wi-pulse" aria-hidden="true"></span>Retained execution reports</div><div class="stat-num" id="event-total"></div><div id="activity-trend"></div>
+          <p class="note" id="coverage"></p></div>
+          <div class="tools"><label class="find"><span class="ico wi wi-search" aria-hidden="true"></span><input type="search" id="event-query" class="form-control" placeholder="Search activity…" aria-label="Search activity"></label>
+          <select aria-label="Filter events" class="form-select" id="event-kind"><option value="all">All events</option><option value="errors">Errors</option><option value="runs">Runs</option><option value="logs">Messages</option></select></div>
+          <p class="lede">A completed run confirms the initial body returned. Later callbacks may still fail. Page observations are unverified.</p>
+          <div class="panel eventlist" id="events"></div>
+        </section>
+        <section class="content smaller" id="connections-page" hidden>
+          <div class="heading"><h1>Connections</h1><button type="button" id="connections-refresh" class="btn" ><span class="ico wi wi-sync" aria-hidden="true"></span>Refresh</button></div>
+          <div id="connection-summary" class="panel"></div><div class="section-label"><h2>Browser profiles</h2><button type="button" id="sync-here" class="btn btn-sm" ><span class="ico wi wi-sync" aria-hidden="true"></span>Sync this profile</button></div>
+          <div class="panel" id="profiles"></div>
+          <div class="section-label"><h2>Tab claims on this profile</h2><button type="button" id="manage-access" class="linkbtn" data-page="settings/access"><span class="ico wi wi-arrow-right" aria-hidden="true"></span>Access settings</button></div>
+          <div class="panel" id="claims"></div>
+        </section>
+        <section class="content settings-content" id="settings-page" hidden>
+          <div class="heading"><h1>Settings</h1><button type="button" id="reset-settings" class="btn" ><span class="ico wi wi-undo" aria-hidden="true"></span>Reset settings</button></div>
+          <nav class="settings-tabs" aria-label="Settings"><button type="button"  class="" data-page="settings/general"><span class="ico wi wi-sliders" aria-hidden="true"></span>General</button><button type="button"  class="" data-page="settings/editor"><span class="ico wi wi-code" aria-hidden="true"></span>Editor</button><button type="button"  class="" data-page="settings/access"><span class="ico wi wi-shield-lock" aria-hidden="true"></span>MCP access</button><button type="button"  class="" data-page="settings/native"><span class="ico wi wi-cursor" aria-hidden="true"></span>Native input</button><button type="button"  class="" data-page="settings/backups"><span class="ico wi wi-archive" aria-hidden="true"></span>Backups</button></nav>
+          <div id="settings-general">
+            <section class="setting-section"><h2>Appearance</h2><div class="panel"><div class="theme-panel"><div class="themes"><button data-theme-value="midnight"><span class="sample"><span class="sample-left"><i></i><i></i><i></i><i></i></span><span class="sample-main"><b></b><i></i><i></i><i></i></span></span><span class="sample-name">Midnight<span class="ico wi wi-check-circle-fill" aria-hidden="true"></span></span></button><button data-theme-value="graphite"><span class="sample"><span class="sample-left"><i></i><i></i><i></i><i></i></span><span class="sample-main"><b></b><i></i><i></i><i></i></span></span><span class="sample-name">Graphite<span class="ico wi wi-check-circle-fill" aria-hidden="true"></span></span></button><button data-theme-value="contrast"><span class="sample"><span class="sample-left"><i></i><i></i><i></i><i></i></span><span class="sample-main"><b></b><i></i><i></i><i></i></span></span><span class="sample-name">High contrast<span class="ico wi wi-check-circle-fill" aria-hidden="true"></span></span></button></div></div>
+            <div class="setting"><div class="setting-copy"><strong>Accent color</strong><p>Navigation, primary actions and focus indicators.</p></div><div class="control"><div class="swatches"><button type="button"  class="" data-accent="Violet" aria-label="Violet"><span class="ico wi wi-check" aria-hidden="true"></span></button><button type="button"  class="" data-accent="Sky" aria-label="Sky"><span class="ico wi wi-check" aria-hidden="true"></span></button><button type="button"  class="" data-accent="Mint" aria-label="Mint"><span class="ico wi wi-check" aria-hidden="true"></span></button></div></div></div>
+            <div class="setting"><div class="setting-copy"><strong>Row density</strong><p>Adjust spacing between scripts.</p></div><div class="control"><div class="choice" role="group" aria-label="Library density"><button type="button"  class="" data-density="compact">Compact</button><button type="button"  class="" data-density="default">Default</button><button type="button"  class="" data-density="roomy">Roomy</button></div></div></div></div></section>
+            <section class="setting-section"><h2>Accessibility</h2><div class="panel"><div class="setting"><div class="setting-copy"><strong>Larger controls</strong><p>Increase button, label and switch sizes.</p></div><div class="control"><button type="button" id="pref-large" class="sw" role="switch" aria-label="Larger controls" aria-checked="false" data-setting="large"><span></span></button></div></div><div class="setting"><div class="setting-copy"><strong>Reduce motion</strong><p>Turn off transitions and animations.</p></div><div class="control"><button type="button" id="pref-reduce" class="sw" role="switch" aria-label="Reduce motion" aria-checked="false" data-setting="reduce"><span></span></button></div></div></div></section>
+            <section class="setting-section"><h2>Script folder</h2><div class="panel"><div class="setting"><div class="setting-copy"><strong><code id="folder"></code></strong><p>The host watches this folder for changes.</p></div><div class="control"><button type="button" id="folder-files" class="btn btn-sm" data-page="split"><span class="ico wi wi-file-directory" aria-hidden="true"></span>View files</button></div></div></div></section>
+          </div>
+          <div id="settings-editor" hidden>
+            <section class="setting-section"><h2>Code editor</h2><div class="panel"><div class="setting"><div class="setting-copy"><strong>Text size</strong><p>Applies to JavaScript and JSON.</p></div><div class="control"><div class="stepper"><button type="button" id="smaller" class="iconbtn" title="Smaller text" aria-label="Smaller text" ><span class="ico wi wi-dash" aria-hidden="true"></span></button><b id="font-size"></b><button type="button" id="larger" class="iconbtn" title="Larger text" aria-label="Larger text" ><span class="ico wi wi-plus" aria-hidden="true"></span></button></div></div></div><div class="setting"><div class="setting-copy"><strong>Wrap long lines</strong><p>Keep long lines visible without changing the source.</p></div><div class="control"><button type="button" id="pref-wrap" class="sw" role="switch" aria-label="Wrap long lines" aria-checked="false" data-setting="wrap"><span></span></button></div></div><div class="mini-editor"><div class="split"><span>Preview</span><button type="button" id="open-code" class="linkbtn" data-page="editor"><span class="ico wi wi-arrow-right" aria-hidden="true"></span>Open editor</button></div><pre class="previewcode"><em>1</em>  <b>const</b> title = document.<i>querySelector</i>(<span>'article h1'</span>);
+<em>2</em>  <b>if</b> (title) title.textContent = <span>'A more comfortable reading experience'</span>;</pre></div></div></section>
+            <section class="setting-section"><h2>Recovery</h2><div class="panel"><div class="setting"><div class="setting-copy"><strong>Local drafts</strong><p>Unsaved edits are kept separately on this browser.</p></div><div class="control"><button type="button" id="view-drafts" class="btn btn-sm" ><span class="ico wi wi-history" aria-hidden="true"></span>View drafts</button></div></div></div></section>
+          </div>
+          <div id="settings-access" hidden><section class="setting-section"><h2>MCP access</h2><div class="panel"><div class="setting"><div class="setting-copy"><strong>Allow MCP clients</strong><p>Applies to every connected profile. Turning this off leaves scripts and folder updates running.</p></div><div class="control"><button type="button" id="access-switch" class="sw" role="switch" aria-label="Allow MCP clients" aria-checked="false" disabled><span></span></button></div></div><div class="setting"><div class="setting-copy"><strong>Connections</strong><p>Check synchronized profiles and claimed tabs.</p></div><div class="control"><button type="button" id="manage-profiles" class="btn btn-sm" data-page="connections"><span class="ico wi wi-plug" aria-hidden="true"></span>View connections</button></div></div><div class="setting"><div class="setting-copy"><strong>Native input</strong><p>Control desktop input requests from local clients.</p></div><div class="control"><button type="button" id="configure-input" class="btn btn-sm" data-page="settings/native"><span class="ico wi wi-cursor" aria-hidden="true"></span>Configure</button></div></div></div></section>
+           <section class="setting-section"><h2>Activity</h2><div class="panel"><div class="setting"><div class="setting-copy"><strong>Displayed events</strong><p>Limit the number of recent events shown in this profile.</p></div><div class="control"><select class="form-select" id="retention" aria-label="Displayed events"><option value="25">25 events</option><option value="50">50 events</option><option value="100">100 events</option><option value="250">250 events</option></select></div></div><div class="setting"><div class="setting-copy"><strong>Recent events</strong><p>Inspect errors, execution reports and messages.</p></div><div class="control"><button type="button" id="activity-link" class="btn btn-sm" data-page="activity"><span class="ico wi wi-pulse" aria-hidden="true"></span>View activity</button></div></div></div></section>
+          </div>
+          <div id="settings-native" hidden>
+            <div class="callout"><span class="ico wi wi-shield-lock" aria-hidden="true"></span><div><strong id="policy-status">Checking the host…</strong><p>Native actions use the foreground Windows desktop. To approve an action, open ScriptMCP’s popup on the target tab.</p></div></div>
+            <section class="setting-section"><h2>Native input</h2><div class="panel"><div class="setting"><div class="setting-copy"><strong>Allow native input</strong><p>Use real input on the selected foreground page.</p></div><div class="control"><button type="button" id="input-enabled" class="sw" role="switch" aria-label="Allow native input" aria-checked="false" disabled data-input="enabled"><span></span></button></div></div><div class="setting"><div class="setting-copy"><strong>Keyboard</strong><p>Typing and editing shortcuts.</p></div><div class="control"><button type="button" id="input-keyboard" class="sw" role="switch" aria-label="Keyboard" aria-checked="false" disabled data-input="keyboard"><span></span></button></div></div><div class="setting"><div class="setting-copy"><strong>Mouse and wheel</strong><p>Focus, click, hover, drag and scroll.</p></div><div class="control"><button type="button" id="input-mouse" class="sw" role="switch" aria-label="Mouse and wheel" aria-checked="false" disabled data-input="mouse"><span></span></button></div></div><div class="setting"><div class="setting-copy"><strong>Touch gestures</strong><p>Tap, long press, swipe and pinch.</p></div><div class="control"><button type="button" id="input-touch" class="sw" role="switch" aria-label="Touch gestures" aria-checked="false" disabled data-input="touch"><span></span></button></div></div><div class="setting"><div class="setting-copy"><strong>Ask before each action</strong><p>Approve one request in the target browser’s popup.</p></div><div class="control"><button type="button" id="input-confirm" class="sw" role="switch" aria-label="Ask before each action" aria-checked="false" disabled data-input="confirm"><span></span></button></div></div></div></section>
+            <section class="setting-section"><h2>Check permissions</h2><div class="panel"><div class="setting"><div class="setting-copy"><strong>Permission check</strong><p>Uses the host policy without sending desktop input.</p></div><div class="control"><div class="inline"><select id="trial" aria-label="Input type" class="form-select"><option value="keyboard">Keyboard</option><option value="mouse">Mouse</option><option value="touch">Touch</option></select><button type="button" id="test-input" class="btn btn-sm" ><span class="ico wi wi-shield-check" aria-hidden="true"></span>Check</button></div></div></div><div id="permissionResult" role="status" hidden></div><div class="setting"><div class="setting-copy"><strong>Emergency stop</strong><p>Cancel pending native input across profiles. Actions already delivered cannot be undone.</p></div><div class="control"><button type="button" id="stop-native" class="btn btn-danger btn-sm" ><span class="ico wi wi-x-circle" aria-hidden="true"></span>Stop input</button></div></div></div></section>
+          </div>
+          <div id="settings-backups" hidden>
+          <section class="setting-section"><h2>Backup & restore</h2><div class="panel"><div class="setting"><div class="setting-copy"><strong>Saved library</strong><p>Includes stored values and script source. Local drafts remain separate.</p></div><div class="control"><div class="inline"><button type="button" id="export-library" class="btn" ><span class="ico wi wi-download" aria-hidden="true"></span>Export</button><button type="button" id="import-library" class="btn" ><span class="ico wi wi-upload" aria-hidden="true"></span>Import</button></div></div></div><div class="setting"><div class="setting-copy"><strong>Local snapshot</strong><p>Keep up to eight copies in this profile. Treat them as sensitive data.</p></div><div class="control"><button type="button" id="save-snapshot" class="btn btn-primary" ><span class="ico wi wi-archive" aria-hidden="true"></span>Save snapshot</button></div></div></div></section>
+          <section class="setting-section"><h2>Saved snapshots</h2><div class="panel"><div id="snapshots"></div></div></section>
+          </div>
+          <p class="note"><span class="ico wi wi-info" aria-hidden="true"></span> Appearance and editor preferences stay in this browser. Access settings apply to the shared host.</p>
+        </section>
+      </div>
+      <div id="editor-nav" class="inline" hidden>
+        <button type="button" id="back-list" class="iconbtn" title="Back to scripts" aria-label="Back to scripts" ><span class="ico wi wi-arrow-left" aria-hidden="true"></span></button>
+        <select id="choose-script" aria-label="Open script" class="form-select"></select>
+        <button type="button" id="editor-split" class="btn btn-sm" ><span class="ico wi wi-sidebar-expand" aria-hidden="true"></span>Split view</button>
+        <button type="button" id="editor-history" class="btn btn-sm" ><span class="ico wi wi-history" aria-hidden="true"></span>History</button>
+      </div>
+    <div class="workspace" hidden>
       <aside class="library" aria-labelledby="library-heading">
         <div class="library-toolbar"><h1 id="library-heading">Scripts <span id="script-count" class="IssueLabel count">0</span></h1><button id="refresh-library" class="btn btn-sm" type="button" aria-label="Refresh library" title="Refresh library"><span class="octicon icon-sync" aria-hidden="true"></span></button></div>
         <label class="file-search"><span class="sr-only">Search scripts</span><span class="octicon icon-search" aria-hidden="true"></span><input id="script-search" class="form-control" type="search" placeholder="Find a script or site…" autocomplete="off"></label>
-        <div class="BtnGroup collection-buttons" aria-label="Script collection"><button id="show-library" class="btn btn-sm BtnGroup-item" type="button" aria-pressed="true" aria-selected="true">Library <span id="active-count">0</span></button><button id="show-trash" class="btn btn-sm BtnGroup-item" type="button" aria-pressed="false" aria-selected="false">Trash <span id="trash-count">0</span></button></div>
+        <div class="BtnGroup collection-buttons" aria-label="Library and trash"><button id="show-library" class="btn btn-sm BtnGroup-item" type="button" aria-pressed="true" aria-selected="true">Library <span id="active-count">0</span></button><button id="show-trash" class="btn btn-sm BtnGroup-item" type="button" aria-pressed="false" aria-selected="false">Trash <span id="trash-count">0</span></button></div>
         <p id="search-results" role="status" class="search-results" hidden></p>
         <p id="list-empty" class="list-empty" hidden>Your scripts will appear here.</p>
         <nav id="script-list" class="SideNav script-list" aria-label="Scripts"></nav>
@@ -95,6 +206,11 @@
       <div class="settings-titlebar backup-footer"><span id="backup-selected" role="status"></span><button id="backup-apply" type="button" class="btn btn-primary" disabled>Restore selected</button></div>
     </dialog>
   </main>
+    </div>
+  </div>
+  <div id="pop" role="menu" hidden></div>
+  <dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
+  <div id="alerts" aria-live="polite"></div>
   <dialog id="history-dialog" class="history-dialog" aria-labelledby="history-title"><div class="history-heading"><h2 id="history-title">Source history</h2><button id="history-close" class="btn btn-sm" type="button">Close</button></div><p id="history-status" class="fine-print" role="status"></p><div class="history-layout"><nav id="history-list" class="SideNav history-list" aria-label="Saved Git versions"></nav><div class="history-preview"><p class="fine-print">Changes from the selected version to the current saved source</p><pre id="history-diff" class="history-diff" tabindex="0" aria-label="Source differences"></pre><details><summary>Selected version source</summary><pre id="history-source" class="history-source" tabindex="0"></pre></details></div></div><div class="history-footer"><span class="fine-print">Restore saves the entry source using current shared files; stored values are kept.</span><button id="history-restore" class="btn btn-sm btn-primary" type="button" disabled>Restore this version</button></div></dialog>
   <dialog id="rename-dialog" class="rename-dialog" aria-labelledby="rename-title"><form id="rename-form"><div class="history-heading"><h2 id="rename-title">Rename file</h2></div><p class="fine-print">Rename the saved file. Unsaved source and stored values stay in this editor.</p><label class="rename-label" for="rename-filename">Filename</label><input id="rename-filename" class="form-control" type="text" autocomplete="off" spellcheck="false" required aria-describedby="rename-help rename-error"><p id="rename-help" class="fine-print">Use any filename ending in .js.</p><p id="rename-error" class="notice notice-error" role="alert" hidden></p><div class="history-footer"><button id="rename-cancel" class="btn btn-sm" type="button">Cancel</button><button id="rename-submit" class="btn btn-sm btn-primary" type="submit">Rename file</button></div></form></dialog>
   <input id="script-file-input" type="file" accept=".user.js,.js,text/javascript,application/javascript" hidden><input id="backup-file-input" type="file" accept=".json,application/json" hidden>

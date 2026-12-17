@@ -75,7 +75,7 @@ async function suite() {
   await writeFile(platformPath, platform.replace("'com.scriptmcp.host'", JSON.stringify(nativeName)));
   await writeFile(join(extension, 'lib/host-config.js'), `export const HOST_PORT=${port};export const DISCOVERY_URL='http://127.0.0.1:${port}/discovery';\n`);
   active(); firefox = await startFirefox({ scratchRoot: join(run, 'firefox'), extensionPath: extension }); active(); report.firefox = firefox.capabilities.browserVersion;
-  dashboard = await firefox.open(firefox.origin + '/ui/dashboard.html'); control = await firefox.open(firefox.origin + '/ui/popup.html');
+  dashboard = await firefox.open(firefox.origin + '/ui/dashboard.html#split'); control = await firefox.open(firefox.origin + '/ui/popup.html');
   await poll(() => manage('status'), value => value.bridge?.connected, 20000, 'Firefox private native bootstrap');
   const isolated = (await manage('status')).bridge.directory === join(home, 'scripts');
   check('nativeBootstrapTargetsOnlyPrivateHost', isolated); if (!isolated) throw new Error('Refusing writes outside the private Firefox host.');
@@ -140,7 +140,7 @@ async function suite() {
   console.log('Starting private Chrome peer for cross-browser synchronization');
   const chromeExtension = join(run, 'chrome-extension'); await cp(join(root, 'dist/extension'), chromeExtension, { recursive: true });
   await writeFile(join(chromeExtension, 'lib/host-config.js'), `export const HOST_PORT=${port};export const DISCOVERY_URL='http://127.0.0.1:${port}/discovery';\n`);
-  active(); chrome = await startBrowser({ extensionPath: chromeExtension, scratchRoot: join(run, 'chrome') }); active(); await chrome.enableUserScripts(); chrome.dashboard = await chrome.open(`chrome-extension://${chrome.extensionId}/ui/dashboard.html`);
+  active(); chrome = await startBrowser({ extensionPath: chromeExtension, scratchRoot: join(run, 'chrome') }); active(); await chrome.enableUserScripts(); chrome.dashboard = await chrome.open(`chrome-extension://${chrome.extensionId}/ui/dashboard.html#split`);
   await poll(() => chromeManage('status'), value => value.bridge.synchronized, 20000, 'Chrome private peer');
   check('onePrivateHostCommunicatesWithFirefoxAndChromeProfiles', host.status().profiles.length === 2 && host.status().profiles.some(profile => profile.extensionId === 'scriptmcp@scriptmcp.local') && host.status().profiles.some(profile => profile.extensionId === chrome.extensionId));
   const values = await chromeManage('scripts.values.get', { id: privileged.id }); await chromeManage('scripts.values.set', { id: privileged.id, values: { ...values.values, keep: 'from Chrome' }, expectedRevision: values.revision });
@@ -202,7 +202,7 @@ async function suite() {
   const restored = (await manage('scripts.get', { id: editorRecord.id })).script;
   check('FirefoxHistoryRollbackCreatesNewVersionAndPreservesValues', restored.source === editorOne && restored.values.keep === 'history value' && (await manage('history.list', { id: editorRecord.id })).entries.length === 3);
   const draft = editorOne + '// unsaved Firefox draft\n'; await replaceEditor(draft); await poll(() => inspect('document.querySelector("#recovery-state").textContent'), value => value === 'Recovery saved locally');
-  await firefox.closeTab(dashboard); dashboard = await firefox.open(firefox.origin + '/ui/dashboard.html');
+  await firefox.closeTab(dashboard); dashboard = await firefox.open(firefox.origin + '/ui/dashboard.html#split');
   await poll(() => inspect('!document.querySelector("#recovery-panel").hidden')); await click('#recover-draft');
   check('FirefoxDraftRecoverySurvivesClosingEditorWithoutSaving', (await editor()).value === draft && (await manage('scripts.get', { id: editorRecord.id })).script.source === editorOne);
   await firefox.screenshot(dashboard, join(run, 'recovery.png'));

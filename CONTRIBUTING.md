@@ -30,6 +30,7 @@ Use installed Chrome and Firefox on Windows. For Firefox, download [geckodriver 
 | --- | --- |
 | `npm run test:browser` | Chrome editing, script execution, storage and import/export |
 | `npm run test:primer-browser` | Desktop, narrow and short layouts, bundled UI assets and popup |
+| `npm run test:workspace-browser` | Default dashboard, edits, local preferences, recovery, native controls and narrow windows in Chrome and Firefox |
 | `npm run test:dashboard-browser` | Dashboard search, settings, errors and recovery in both browsers |
 | `npm run test:agent-ux` | Focus, input acceptance, blocked clicks, snapshots, session identity and popup version in both browsers |
 | `npm run test:interaction-browser` | Page actions and postconditions in both browsers |

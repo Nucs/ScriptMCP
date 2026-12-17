@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ScriptMCP",
-  "version": "0.10.3",
+  "version": "0.11.0",
   "description": "Own your userscripts. Edit code in your browser and manage your shared library through local MCP.",
   "minimum_chrome_version": "138",
   "permissions": ["storage", "unlimitedStorage", "tabs", "userScripts", "alarms", "declarativeNetRequestWithHostAccess", "offscreen", "clipboardWrite", "downloads", "notifications", "cookies", "webNavigation", "webRequest"],

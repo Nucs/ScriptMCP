@@ -72,6 +72,7 @@ export async function runManagementParity(env, check, compare) {
   for (const b of env.browsers) {
     const viewport = await b.setViewport(b.dashboard, 1440, 900);
     await env.settle();
+    await click(b, '#split-view');
     await click(b, '#refresh-library'); await click(b, `[data-script-id="${editId}"]`);
     const start = await editor(b), firstCommit = (await b.manage('history.list', { id: editId })).entries[0].commit;
     const colors = await b.evaluate(b.dashboard, '({background:getComputedStyle(document.body).backgroundColor,overflow:document.documentElement.scrollWidth>innerWidth,button:Math.round(document.querySelector("#edit-code").getBoundingClientRect().height)})');
@@ -85,7 +86,7 @@ export async function runManagementParity(env, check, compare) {
     if (await b.evaluate(b.dashboard, 'document.querySelector("#history-dialog").open')) await click(b, '#history-close');
     const draft = base + '// recover me\n'; await replace(b, draft);
     await poll(() => b.evaluate(b.dashboard, 'document.querySelector("#recovery-state").textContent'), value => value === 'Recovery saved locally', 10000, b.name + ' draft persistence');
-    await b.closeTab(b.dashboard); b.dashboard = await b.open(b.origin + '/ui/dashboard.html');
+    await b.closeTab(b.dashboard); b.dashboard = await b.open(b.origin + '/ui/dashboard.html#split');
     await b.setViewport(b.dashboard, 1440, 900);
     await poll(() => b.evaluate(b.dashboard, '!document.querySelector("#recovery-panel").hidden'), Boolean, 10000, b.name + ' recovery available');
     await click(b, '#recover-draft'); const recovered = await editor(b);
@@ -93,7 +94,7 @@ export async function runManagementParity(env, check, compare) {
     ui[b.name] = { viewport, initialReadOnly: start.readOnly && start.value === base, savedExact: save.source === changed, savedReadOnly,
       valuesKept: save.values.keep === 'history' && restored.values.keep === 'history', diffCorrect: diff.includes('-void 101;') && diff.includes('+void 202;'),
       restoredExact: restored.source === base && restored.revision > save.revision, recoveredExact: recovered.value === draft,
-      draftDidNotSave: (await b.manage('scripts.get', { id: editId })).script.source === base, dark: colors.background === 'rgb(13, 17, 23)', noOverflow: !colors.overflow, compactButton: colors.button === 28 };
+      draftDidNotSave: (await b.manage('scripts.get', { id: editId })).script.source === base, dark: colors.background === 'rgb(13, 16, 22)', noOverflow: !colors.overflow, compactButton: colors.button === 28 };
     await confirmedClick(b, '#cancel-edit'); await idle(b);
   }
   compare('ui.sameEditorHistoryRecoveryWorkflow', ui, { viewport: { width: 1440, height: 900 }, initialReadOnly: true, savedExact: true, savedReadOnly: true, valuesKept: true, diffCorrect: true, restoredExact: true, recoveredExact: true, draftDidNotSave: true, dark: true, noOverflow: true, compactButton: true });

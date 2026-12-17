@@ -172,6 +172,8 @@ internal static class NativeInput
     /// <summary>Send one ordered packet. Release any held inputs in the caller's finally block.</summary>
     static void Send(params Input[] data) {
         sent=true;
+        // A cancellation still has to release the button held during a drag.
+        Require(!stopped || (data.Length==1 && data[0].Type==0 && data[0].Data.Mouse.Flags==4),"INPUT_STOPPED");
         Require(SendInput((uint)data.Length,data,Marshal.SizeOf(typeof(Input)))==data.Length,"INPUT_FAILED");
     }
     static Input Mouse(uint flags,int data=0) {
@@ -189,9 +191,16 @@ internal static class NativeInput
         return new Input { Type=1,Data=new Payload {Key=new KeyData {Key=(ushort)vk,Scan=scan,Flags=flags}} };
     }
     /// <summary>Ask the host to recheck the live tab, claim, exact DOM target and MCP access before committing.</summary>
+    static readonly AutoResetEvent proceed = new AutoResetEvent(false);
+    static volatile bool stopped;
+    static void ReadControl() {
+        try {
+            while(Console.ReadLine()=="continue") proceed.Set();
+        } finally { stopped=true; proceed.Set(); }
+    }
     static void Confirm(string stage) {
         Console.WriteLine(Json.Serialize(new {stage=stage}));
-        Require(Console.ReadLine()=="continue","ABORTED");
+        Require(proceed.WaitOne(20000) && !stopped,"INPUT_STOPPED");
     }
     /// <summary>Deliver one key chord or Unicode text. Check focus between Unicode scalars, including during IME changes.</summary>
     static void Keyboard() {
@@ -246,6 +255,7 @@ internal static class NativeInput
     }
     /// <summary>Inject one frame with stable contact IDs. Windows requires the last update and release coordinates to match.</summary>
     static void Frame(Contact[] data,uint flags) {
+        Require(!stopped || flags==0x48000,"INPUT_STOPPED");
         if (flags!=0) for(int i=0;i<data.Length;i++) data[i].Info.Flags=flags;
         DeviceContact[] contacts=null;
         if (device!=IntPtr.Zero) {
@@ -314,6 +324,7 @@ internal static class NativeInput
         try {
             SetThreadDpiAwarenessContext(new IntPtr(-4));
             cmd=Json.Deserialize<Command>(Console.ReadLine());
+            new Thread(ReadControl) { IsBackground = true }.Start();
             Locate(); Idle();
             Confirm("ready");
             bool keyboard=cmd.Action=="type" || cmd.Action=="key";

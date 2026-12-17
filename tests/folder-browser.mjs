@@ -51,7 +51,7 @@ async function suite() {
   await writeFile(join(extension, 'lib/host-config.js'), `export const HOST_PORT=${port};export const DISCOVERY_URL='http://127.0.0.1:${port}/discovery';\n`);
   for (let index = 0; index < 2; index++) {
     const browser = await startBrowser({ extensionPath: extension, scratchRoot: join(run, `profile-${index}`) }); browsers.push(browser); await browser.enableUserScripts();
-    browser.dashboard = await browser.open(`chrome-extension://${browser.extensionId}/ui/dashboard.html`);
+    browser.dashboard = await browser.open(`chrome-extension://${browser.extensionId}/ui/dashboard.html#split`);
     await poll(() => manage(browser, 'status'), status => status.bridge.synchronized && status.engine.registered === 1, 20000, 'package profile ready');
   }
   await synchronized();

@@ -29,7 +29,7 @@ async function replace(text, pane = 'source') { if ((await editor(pane)).readOnl
 /** Open the actual file menu. @returns {Promise<void>} Open. */
 async function actions() { if (!await inspect('document.querySelector("#file-actions").open')) await click('#file-actions-toggle'); }
 /** Open a new dashboard in the same isolated profile. @returns {Promise<void>} Ready. */
-async function openDashboard() { dashboard = await browser.open(`chrome-extension://${browser.extensionId}/ui/dashboard.html`); await browser.cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false }, dashboard.sessionId); await poll(() => inspect('document.querySelector("#connection-status").textContent'), text => text === 'Host connected'); await idle(); }
+async function openDashboard() { dashboard = await browser.open(`chrome-extension://${browser.extensionId}/ui/dashboard.html#split`); await browser.cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false }, dashboard.sessionId); await poll(() => inspect('document.querySelector("#connection-status").textContent'), text => text === 'Host connected'); await idle(); }
 /** Test actual controls and host requests with a trusted launcher recorder. @returns {Promise<void>} Evidence. */
 async function suite() {
   const reservation = createServer(); await new Promise(resolve => reservation.listen(0, '127.0.0.1', resolve)); const port = reservation.address().port; await new Promise(resolve => reservation.close(resolve));

@@ -1,6 +1,6 @@
 {
   "name": "scriptmcp",
-  "version": "0.10.3",
+  "version": "0.11.0",
   "private": true,
   "type": "module",
   "description": "Standalone Chrome and Firefox userscript manager and local MCP bridge",
@@ -37,6 +37,7 @@
     "test:agent-deep": "node tests/agent-deep.mjs",
     "test:agent-ux": "node tests/agent-ux.mjs",
     "test:interaction-browser": "node tests/interaction-browser.mjs",
+    "test:workspace-browser": "node tests/workspace-browser.mjs",
     "test:dashboard-browser": "node tests/dashboard-browser.mjs"
   },
   "dependencies": {

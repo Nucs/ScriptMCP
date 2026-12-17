@@ -64,6 +64,10 @@ async function verify(b, other) {
   const height = () => read('document.querySelector("#source-editor .cm-scroller").clientHeight');
   if (b.name === 'chrome') await b.raw.cdp.send('Page.bringToFront',{},tab.sessionId);
   await b.setViewport(tab,1280,720);
+  // These checks exercise the keyboard-resizable file list in Split view.
+  await wait("document.body.dataset.view === 'scripts'",'default library');
+  await click('#split-view');
+  await wait("document.body.dataset.view === 'split'",'split editor');
   await b.reload(tab); await wait('document.querySelectorAll("[data-script-id]").length >= 4','library'); await idle();
   const sizes = await read(`(()=>{
     const q=s=>document.querySelector(s);

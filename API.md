@@ -1,12 +1,12 @@
 # ScriptMCP API
 
-Version 0.10.3. One authenticated host serves all connected Chrome and Firefox profiles/windows.
+Version 0.11.0. One authenticated host serves all connected Chrome and Firefox profiles/windows.
 Use MCP `tools/list` for the current machine-readable argument schemas. `scriptmcp_status` exposes
 `browserApi` (tools, limits, semantics), `budgets`, `agentScratch` (the only folder file paths may name) and the
 caller's own `client` identity. No caller-specific pairing, URL or working directory is needed by the stdio client.
 
 Dashboard recovery is an extension-only operation. `scriptmcp_import` still accepts only new scripts.
-Review existing scripts in Settings → Import backup to select replacements and check both revisions.
+Review existing scripts in Settings → Backups → Import to select replacements and check both revisions.
 
 ## Transports and policy
 
@@ -118,6 +118,8 @@ bounded and identified as truncated. Browser-internal tabs can be listed even wh
 An optional `browser` narrows the profile. Claims apply, including to inspection. Use an awake HTTP(S) page.
 Open shadow roots are searched. The target must be unambiguous and its centre (or `offset:{x,y}` in CSS pixels
 from its top left) within the visible page and reachable by pointer. No scrolling or switching tabs is implicit.
+
+Native input defaults to off. Use **Settings → Native input** to enable it and select input types. The default policy requires a decision in the target browser popup within 25 seconds. Approval is bound to that profile, tab and document. `INPUT_DISABLED`, `INPUT_DENIED`, `APPROVAL_TIMEOUT` and `INPUT_STOPPED` require checking the policy or page before trying again. Only the extension can grant input access.
 
 Start with `inspect`. It returns the point and size, `visible`, `inView`, `clickable`, `disabled`, `readOnly`,
 `editable`, `focused`, `documentFocused` and `hidden`. This checks the web page only. Windows checks the
