@@ -30,6 +30,11 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+        # Hosted Windows sets TEMP to a DOS short name. Use the runner directory
+        # so the path checks in the host and PowerShell see the same spelling.
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
 
   browsers:
     name: Chrome and Firefox
@@ -60,6 +65,8 @@ jobs:
             throw 'Unexpected geckodriver digest'
           }
           Expand-Archive -LiteralPath $zip -DestinationPath $bin
+          "TEMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
+          "TMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
           "GECKODRIVER_PATH=$bin\geckodriver.exe" >> $env:GITHUB_ENV
           "CHROME_PATH=$env:CHROME_PATH" >> $env:GITHUB_ENV
           "FIREFOX_PATH=$env:FIREFOX_PATH" >> $env:GITHUB_ENV

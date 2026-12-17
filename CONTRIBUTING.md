@@ -14,6 +14,14 @@ npm test
 
 The build produces `dist/extension/`, `dist/firefox/` and both archives. With Python 3 available, run `python scripts/check-packages.py` to check the packaged files and write `dist/SHA256SUMS`. The full tests include Windows-specific behavior. Linux CI checks the build and packaging.
 
+If Windows sets `TEMP` to a short path such as `USERNA~1`, the workspace checks can reject the alias. Resolve the temp path for the current PowerShell session and rerun the tests.
+
+```powershell
+$env:TEMP = node -p "require('node:fs').realpathSync.native(require('node:os').tmpdir())"
+$env:TMP = $env:TEMP
+npm test
+```
+
 ## Browser checks
 
 Use installed Chrome and Firefox on Windows. For Firefox, download [geckodriver 0.37.1](https://github.com/mozilla/geckodriver/releases/tag/v0.37.1), verify the archive against the digest in [CI](.github/workflows/ci.yml), extract it and set `GECKODRIVER_PATH` to the absolute executable path. Override `CHROME_PATH` and `FIREFOX_PATH` for nonstandard browser paths.
@@ -36,6 +44,6 @@ The default interaction suite runs headless. Full desktop tests send real keyboa
 2. Add a regression test or a safe example. Use test domains or a local fixture and avoid accounts or network services.
 3. Run the relevant checks. Include commands, results, browser versions and sanitized screenshots for UI changes.
 4. Call out any changes to permissions, data handling, compatibility or migrations. Update the matching guide.
-5. Leave generated packages, credentials and deployment directories out of Git. Keep dependencies pinned and commit lockfile changes. Primer pins must also match `scripts/primer-build.mjs`.
+5. Leave generated packages, credentials and deployment directories out of Git. Keep dependencies pinned and commit lockfile changes. The build checks Primer versions against the lockfile and the installed MIT packages.
 
 The host installer, Chrome staging and Firefox signing scripts have effects outside the build directory. Ordinary contributions need none of them. See [Release procedure](RELEASE.md).
