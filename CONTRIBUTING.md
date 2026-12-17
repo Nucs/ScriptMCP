@@ -14,6 +14,14 @@ npm test
 
 The build produces `dist/extension/`, `dist/firefox/` and both archives. With Python 3 available, run `python scripts/check-packages.py` to check the packaged files and write `dist/SHA256SUMS`. The full tests include Windows-specific behavior. Linux CI checks the build and packaging.
 
+If Windows sets `TEMP` to a short path such as `USERNA~1`, the workspace checks can reject the alias. Resolve the temp path for the current PowerShell session and rerun the tests.
+
+```powershell
+$env:TEMP = node -p "require('node:fs').realpathSync.native(require('node:os').tmpdir())"
+$env:TMP = $env:TEMP
+npm test
+```
+
 ## Browser checks
 
 Use installed Chrome and Firefox on Windows. For Firefox, download [geckodriver 0.37.1](https://github.com/mozilla/geckodriver/releases/tag/v0.37.1), verify the archive against the digest in [CI](.github/workflows/ci.yml), extract it and set `GECKODRIVER_PATH` to the absolute executable path. Override `CHROME_PATH` and `FIREFOX_PATH` for nonstandard browser paths.

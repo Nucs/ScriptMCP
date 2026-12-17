@@ -30,6 +30,11 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+        # Hosted Windows sets TEMP to a DOS short name. Use the runner directory
+        # so the path checks in the host and PowerShell see the same spelling.
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
 
   browsers:
     name: Chrome and Firefox
