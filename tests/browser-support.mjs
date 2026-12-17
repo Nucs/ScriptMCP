@@ -85,7 +85,20 @@ function pipeClient(process) {
  * @returns {Promise<object>} Browser methods, extension ID, profile and close().
  * @throws {Error} If Chrome, extension loading, or a protocol operation fails.
  */
-export async function startBrowser({extensionPath, scratchRoot, downloadDirectory, headed = false, chromePath = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe'}) {
+export async function startBrowser(options) {
+    try {
+        return await launchChrome(options);
+    } catch (error) {
+        // Some hosted Windows runners stall before the first CDP response.
+        // Retry only this handshake, before loading any extension or running a test.
+        if (options.headed || error.message !== 'Browser.getVersion: protocol timeout' ||
+            !error.browserCleanup?.browserExited || !error.browserCleanup.profileRemoved) throw error;
+        console.warn('Chrome startup timed out. Retrying once with a fresh disposable profile.');
+        return launchChrome(options);
+    }
+}
+
+async function launchChrome({extensionPath, scratchRoot, downloadDirectory, headed = false, chromePath = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe'}) {
     const root = resolve(scratchRoot);
     await mkdir(root, {recursive:true});
     // Chrome makes many small profile files. Keep that disposable database on the
